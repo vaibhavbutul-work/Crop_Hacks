@@ -31,69 +31,100 @@ Replay mode runs the full system on ERA5 reanalysis weather for a past night:
 | | Risk | Advice (mustard, flowering, power 10 PM–4 AM) |
 |---|---|---|
 | Raw model | 🟡 5/10 | Light irrigation 10:00–11:30 PM |
-| With village correction (+1.5 °C colder, learned from feedback) | 🔴 8/10 | Irrigate 10:00–11:30 PM, smoke at 5:30 AM, ⏰ wake-up 5:15 AM |
+| With an example village correction (+1.5 °C colder) | 🔴 8/10 | Irrigate 10:00–11:30 PM, smoke at 5:30 AM, ⏰ wake-up 5:15 AM |
+
+## How well does it work? (backtest on 18 real nights)
+[`tools/backtest.py`](tools/backtest.py) runs the engine on 8 nights with frost reported in Rajasthan, Haryana and Punjab
+(news and research-station reports, each linked) and 10 frost-free control nights across India.
+Full table and limits: [`docs/backtest.md`](docs/backtest.md).
+
+| | Frost nights caught (red or yellow) | False alarms on control nights |
+|---|---|---|
+| Raw model, new village | **3 of 8** | 0 of 10 |
+| With a correction learned from the *other* nights (leave-one-out) | **7 of 8** | 0 of 10 |
+
+Honest reading: on its own, ~25 km reanalysis weather runs warm in the cold pockets where frost forms, so the raw model
+misses most reported frost. The learned correction fixes much of that, but this sample is small and almost all
+"yes, frost", so the corrected number is an upper bound. That is why every village learns its own correction
+from farmers' morning answers.
+
+## The village learns (feedback → correction)
+Every morning the app asks *"Did frost fall on your field last night?"* (two big buttons). The server compares each answer
+with what the model said for that night and fits one number per ~11 km forecast cell: how many degrees colder
+(or warmer) the village runs than the forecast ([`backend/paala/learning.py`](backend/paala/learning.py)). It starts at 0,
+moves only as answers arrive (a prior keeps one answer from swinging it), is capped at ±4 °C, and is applied automatically
+to every later forecast, group check and nightly message for that place.
 
 ## Architecture (AWS)
+```mermaid
+flowchart LR
+  subgraph Users
+    F[Farmer app<br/>Android / Expo] 
+    W[Website<br/>Amplify Hosting]
+    V[Village volunteer]
+  end
+  F & W & V -->|HTTPS| G[API Gateway<br/>HTTP API]
+  G --> L[Lambda: paala.api]
+  L --> OM[(Open-Meteo<br/>forecast + 51-member ensemble<br/>+ ERA5 archive)]
+  L --> D[(DynamoDB<br/>groups, farmers, smoke nights,<br/>damage records, morning answers)]
+  L --> S3[(S3<br/>damage photos, voice clips)]
+  L --> P[Amazon Polly<br/>Hindi / Indian English voice]
+  L --> B[Amazon Bedrock<br/>unknown-crop classification]
+  EB[EventBridge Scheduler<br/>6 PM IST] --> SF[Step Functions<br/>NightlyPipeline]
+  SF --> LG[Lambda: list groups]
+  SF -->|Map, parallel| NG[Lambda: check + notify group]
+  NG --> D
+  NG --> SNS[Amazon SNS<br/>SMS]
+  NG --> WA[End User Messaging Social<br/>WhatsApp]
 ```
-Expo app (Android + Web on Amplify)
-        │ HTTPS
-API Gateway (HTTP API) ──► Lambda: paala.api  ──► Open-Meteo forecast + ensemble + ERA5 archive
-                                    │
-                                    ├─ frost engine (leaf-temperature model, ensemble probability)
-                                    ├─ advisor (crop stage, cost vs loss, power-slot fitting)
-                                    ├─ messages (reviewed templates, 13 languages)
-                                    ├─ card (SVG picture card)
-                                    ├─ village (volunteer groups, smoke nights, damage records) ──► DynamoDB (single table)
-                                    ├─ damage photos ──► S3 (private bucket, served through the API)
-                                    ├─ notify (SMS via Amazon SNS, WhatsApp via AWS End User Messaging Social)
-EventBridge Scheduler (6 PM IST) ──► Lambda: paala.notify.nightly ──► every group: check + message at-risk farmers
-                                    └─ Strands Agents + Amazon Bedrock (unknown-crop classification)
-```
-Locally the same storage code writes a JSON file (`backend/.data/`); on Lambda `TABLE_NAME` switches it to DynamoDB
-and `BUCKET_NAME` sends photos to S3.
+
+Inside `paala.api`: frost engine (leaf temperature, ensemble probability) → advisor (crop stage, cost vs loss,
+electricity slot) → messages (13 languages) → picture card (SVG). Locally the same code writes a JSON file
+(`.localdata/`, kept outside `backend/` so it is never uploaded to Lambda); on AWS `TABLE_NAME` and `BUCKET_NAME`
+switch it to DynamoDB and S3.
 
 **Messaging today vs. after AWS is switched on.** Until `NOTIFY_CHANNELS` is set, nothing is sent automatically: each
-message is saved to an outbox and the volunteer gets a WhatsApp and an SMS button per farmer that opens the app with the
-message already typed. With `NOTIFY_CHANNELS=sms` (Amazon SNS; Indian SMS also needs a DLT-registered sender and template)
-and/or `whatsapp` (a Meta-approved template), the same button, and the 6 PM nightly job, send automatically, once per
-farmer per night.
+message is saved to an outbox and the volunteer gets an "Open WhatsApp" button per farmer (and SMS on phones) that opens
+with the message already typed. With `NOTIFY_CHANNELS=sms` (Amazon SNS; Indian SMS also needs a DLT-registered sender
+and template) and/or `whatsapp` (a Meta-approved template), the same button and the 6 PM pipeline send automatically,
+once per farmer per night.
 
-In progress: feedback and village corrections in DynamoDB, Step Functions
-(nightly run grouped by ~11 km forecast cell, 4 AM wake-up), Amazon Polly / Transcribe,
-Amplify Hosting, Cognito. Everything is defined in [`infra/template.yaml`](infra/template.yaml) (AWS SAM).
+Not built yet: Cognito sign-in, Amazon Transcribe voice answers, voice clips for languages Polly does not cover.
 
 ## Run locally
 ```bash
-# backend (Python 3.12, no dependencies beyond the standard library)
+# backend (Python 3.12, standard library only)
 cd backend
-python -m pytest -q          # 63 tests
+python -m pytest -q          # 96 tests
 python local_server.py       # http://localhost:8787
 
 # app
 cd app
 npm install
-npx expo start --web         # or scan the QR code with Expo Go on Android
+npx expo start               # press w for the website, or scan the QR with Expo Go
 ```
+On a phone: see [`docs/PHONE.md`](docs/PHONE.md) (same Wi-Fi, scan the QR, nothing to type).
 Set `EXPO_PUBLIC_API_URL` to point the app at a deployed API.
 
 ## Deploy
 ```bash
-sam build -t infra/template.yaml
-sam deploy --guided
+cd infra
+sam build; sam deploy        # settings saved in infra/samconfig.toml
 ```
+Step by step, including the website on Amplify: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## Data sources
 - [Open-Meteo](https://open-meteo.com/) forecast, ensemble (ECMWF IFS 0.25°, GFS) and historical (ERA5) APIs, CC BY 4.0.
 - Place search: Open-Meteo geocoding (GeoNames). State lookup: OpenStreetMap Nominatim, with an offline fallback.
 - Crop photos: Wikimedia Commons under free licences. Authors and licences are in [`app/assets/crops/CREDITS.md`](app/assets/crops/CREDITS.md); [`tools/fetch_crop_photos.py`](tools/fetch_crop_photos.py) re-creates them.
-- Crop critical temperatures: v1 values compiled from general agronomy literature. **To be validated against ICAR / KVK advisories.**
+- Crop critical temperatures: wheat and barley follow K-State Research and Extension C646 (freeze injury by growth stage). Mustard, pulses, potato and vegetables: sensitivity confirmed by IMD cold-wave advisories and reported 2023 damage, exact temperatures still literature estimates. Every crop in [`crops.json`](backend/paala/data/crops.json) lists its sources and how far it has been checked. **Still to do: check each crop against ICAR / KVK advisories.**
 - Crops grown at a place: **official district-level area sown** from *Crop-wise Area, Production & Yield*, Directorate of Economics & Statistics, Ministry of Agriculture & Farmers Welfare, Govt. of India, via the [India Data Portal](https://indiadataportal.com/) (Open Data Commons Attribution License). We rank crops by average area over the latest five crop years (2018-19 to 2022-23) for the current season (rabi or kharif). [`tools/build_region_crops.py`](tools/build_region_crops.py) rebuilds `backend/paala/data/region_crops.json` from the CSV. Hill orchards and plantations, plus crops the series does not track (cumin, fenugreek, …), come from a smaller curated list and are labelled as such.
 - Approximate location when GPS fails: city-level IP lookup via ipapi.co, only ever offered for the farmer to confirm.
 - Translations other than English and Hindi are drafts awaiting native-speaker review.
 
 ## Limitations (honest list)
 - Forecast cells are ~9–25 km; low-lying fields can be colder. That is what the village correction is for.
-- The frost model is a physically-motivated heuristic, not a trained model, and it needs field validation.
+- The frost model is a physically-motivated heuristic, not a trained model. The backtest is small (8 reported frost nights, all north-west India) and needs many more nights, ideally with IMD station data.
 - Advice is decision support; farmers should follow local KVK guidance.
 
 ## AI tools used

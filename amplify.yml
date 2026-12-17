@@ -1,0 +1,20 @@
+# AWS Amplify Hosting: builds the website from app/ (Expo for web).
+# In the Amplify console, set the environment variable EXPO_PUBLIC_API_URL to the ApiUrl output of the SAM stack.
+version: 1
+applications:
+  - appRoot: app
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm ci
+        build:
+          commands:
+            - npx expo export --platform web
+      artifacts:
+        baseDirectory: dist
+        files:
+          - "**/*"
+      cache:
+        paths:
+          - node_modules/**/*

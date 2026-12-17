@@ -90,7 +90,7 @@ Resources:
             BucketName: !Ref PhotoBucket
         - Statement:
             - Effect: Allow
-              Action: [sns:Publish, social-messaging:SendWhatsAppMessage]
+              Action: [sns:Publish, social-messaging:SendWhatsAppMessage, polly:SynthesizeSpeech]
               Resource: "*"
         - !If
           - HasBedrock
@@ -107,14 +107,26 @@ Resources:
             Path: /{proxy+}
             Method: ANY
 
-  # 6 PM IST every evening: check every village group and message farmers who must act tonight.
-  NightlyFunction:
+  # ---------------------------------------------------------------- nightly pipeline
+  # 6 PM IST: EventBridge Scheduler starts a Step Functions run. It lists every village group, then a Map state
+  # checks each group in parallel (one weather fetch per village) and sends SMS / WhatsApp to at-risk farmers.
+  ListGroupsFunction:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: ../backend/
-      Handler: paala.notify.nightly
-      Description: Nightly frost check and SMS / WhatsApp alerts for all village groups
-      Timeout: 300
+      Handler: paala.notify.list_groups
+      Description: Nightly pipeline step 1 - list village groups
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref PaalaTable
+
+  NotifyGroupFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: paala.notify.notify_one
+      Description: Nightly pipeline step 2 - check one group and message at-risk farmers
+      Timeout: 120
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref PaalaTable
@@ -122,6 +134,55 @@ Resources:
             - Effect: Allow
               Action: [sns:Publish, social-messaging:SendWhatsAppMessage]
               Resource: "*"
+
+  NightlyPipeline:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      Tracing: { Enabled: true }
+      Definition:
+        Comment: Paala Pehredaar nightly frost check
+        StartAt: ListGroups
+        States:
+          ListGroups:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke
+            Parameters: { FunctionName: "${ListGroupsFn}" }
+            OutputPath: $.Payload
+            Next: EachGroup
+          EachGroup:
+            Type: Map
+            ItemsPath: $.groups
+            MaxConcurrency: 10
+            ItemProcessor:
+              ProcessorConfig: { Mode: INLINE }
+              StartAt: NotifyGroup
+              States:
+                NotifyGroup:
+                  Type: Task
+                  Resource: arn:aws:states:::lambda:invoke
+                  Parameters: { FunctionName: "${NotifyGroupFn}", "Payload.$": "$" }
+                  OutputPath: $.Payload
+                  Retry:
+                    - ErrorEquals: [States.ALL]
+                      IntervalSeconds: 20
+                      MaxAttempts: 2
+                      BackoffRate: 2
+                  Catch:
+                    - ErrorEquals: [States.ALL]
+                      ResultPath: $.error
+                      Next: GroupFailed
+                  End: true
+                GroupFailed:
+                  Type: Pass
+                  End: true
+            End: true
+      DefinitionSubstitutions:
+        ListGroupsFn: !GetAtt ListGroupsFunction.Arn
+        NotifyGroupFn: !GetAtt NotifyGroupFunction.Arn
+      Policies:
+        - LambdaInvokePolicy: { FunctionName: !Ref ListGroupsFunction }
+        - LambdaInvokePolicy: { FunctionName: !Ref NotifyGroupFunction }
       Events:
         Evening:
           Type: ScheduleV2
@@ -136,3 +197,9 @@ Outputs:
   TableName:
     Description: DynamoDB table for village data
     Value: !Ref PaalaTable
+  PhotoBucketName:
+    Description: S3 bucket for damage photos and cached voice clips
+    Value: !Ref PhotoBucket
+  NightlyPipelineArn:
+    Description: Step Functions state machine run every evening at 6 PM IST
+    Value: !Ref NightlyPipeline
