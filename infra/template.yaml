@@ -22,6 +22,7 @@ Globals:
       Variables:
         BEDROCK_MODEL_ID: !Ref BedrockModelId
         POWERTOOLS_SERVICE_NAME: paala
+        TABLE_NAME: !Ref PaalaTable
 
 Resources:
   HttpApi:
@@ -30,15 +31,31 @@ Resources:
       CorsConfiguration:
         AllowOrigins: ["*"]
         AllowHeaders: [content-type, authorization]
-        AllowMethods: [GET, POST, OPTIONS]
+        AllowMethods: [GET, POST, DELETE, OPTIONS]
+
+  # Single table: village groups, farmers, smoke nights, damage records (see backend/paala/store.py)
+  PaalaTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
 
   ApiFunction:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: ../backend/
       Handler: paala.api.lambda_handler
-      Description: Advisory, replay, crops and languages API
+      Description: Advisory, replay, village groups, smoke nights, damage records and picture cards
       Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PaalaTable
         - !If
           - HasBedrock
           - Statement:
@@ -58,3 +75,6 @@ Outputs:
   ApiUrl:
     Description: Base URL of the API
     Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  TableName:
+    Description: DynamoDB table for village data
+    Value: !Ref PaalaTable

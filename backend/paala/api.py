@@ -12,19 +12,38 @@ Routes
   GET  /locate                   approximate location from the caller's IP (offered to confirm, never auto-applied)
   POST /advisory   {lat, lon, crop, sowing_date?, area_acres?, pump?, power_slots?, lang?, name?}
   POST /replay     same body + {"date": "2023-01-16"}   (real past night, ERA5 reanalysis)
+  POST /card       {advisory, message, crop_name, place, farmer?}  -> picture card SVG
+
+  Paala Mitra (village volunteer)
+  POST   /groups                     {village, volunteer, lat, lon, lang}
+  GET    /groups/{code}
+  POST   /groups/{code}/farmers      {name, crop, sown_days?, pump?, area_acres?, lang?, phone?}
+  DELETE /groups/{code}/farmers/{id}
+  POST   /groups/{code}/check        {date?, correction_c?}   one weather fetch, advice for every farmer
+
+  Saanjha Dhuaan (shared smoke night)
+  POST /smoke                {village, organiser, lat, lon, night_of?, start_time?, group_code?}
+  GET  /smoke/{code}
+  POST /smoke/{code}/join    {name, field?}
+  POST /smoke/{code}/time    {start_time}
+
+  Nuksaan ka Saboot (damage record)
+  POST /damage               {name, village, lat, lon, crop, area_acres, damage_pct, night_of, sown_days?, notes?, lang}
+  GET  /damage/{id}
 """
 from __future__ import annotations
 
 import json
+import re
 from datetime import date, datetime, timedelta, timezone
 
-from . import advisor, crops, messages, region, weather
+from . import advisor, card, crops, messages, region, village, weather
 
 IST = timezone(timedelta(hours=5, minutes=30))
 CORS = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "content-type,authorization",
-    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+    "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS",
 }
 
 
@@ -135,11 +154,80 @@ def lambda_handler(event: dict, context=None) -> dict:  # noqa: ARG001
         if method == "POST" and path in ("/advisory", "/replay"):
             body = json.loads(event.get("body") or "{}")
             return _resp(200, handle_advisory(body) if path == "/advisory" else handle_replay(body))
+        routed = _village_routes(method, path, event)
+        if routed is not None:
+            return routed
         return _resp(404, {"error": "not found"})
-    except BadRequest as e:
+    except (BadRequest, village.Invalid) as e:
         return _resp(400, {"error": str(e)})
+    except village.NotFound as e:
+        return _resp(404, {"error": str(e)})
     except json.JSONDecodeError:
         return _resp(400, {"error": "body must be JSON"})
     except Exception as e:  # noqa: BLE001
         print(f"ERROR {method} {path}: {e!r}")
         return _resp(502, {"error": "could not build the advisory right now"})
+
+
+CODE = r"([A-Za-z0-9]{4,8})"
+ROUTES = [
+    ("POST", r"/card", "card"),
+    ("POST", r"/groups", "group_create"),
+    ("GET", rf"/groups/{CODE}", "group_get"),
+    ("POST", rf"/groups/{CODE}/farmers", "farmer_add"),
+    ("DELETE", rf"/groups/{CODE}/farmers/{CODE}", "farmer_remove"),
+    ("POST", rf"/groups/{CODE}/check", "group_check"),
+    ("POST", r"/smoke", "smoke_create"),
+    ("GET", rf"/smoke/{CODE}", "smoke_get"),
+    ("POST", rf"/smoke/{CODE}/join", "smoke_join"),
+    ("POST", rf"/smoke/{CODE}/time", "smoke_time"),
+    ("POST", r"/damage", "damage_create"),
+    ("GET", r"/damage/(PP-\d{8}-[A-Z0-9]{4})", "damage_get"),
+]
+
+
+def _village_routes(method: str, path: str, event: dict) -> dict | None:
+    for m, pattern, name in ROUTES:
+        match = re.fullmatch(pattern, path.rstrip("/") or "/")
+        if m != method or not match:
+            continue
+        args = match.groups()
+        body = json.loads(event.get("body") or "{}") if method == "POST" else {}
+        if name == "card":
+            try:
+                svg = card.render_svg(body["advisory"], body["message"], str(body.get("crop_name") or ""),
+                                      str(body.get("place") or "")[:60], (body.get("farmer") or None))
+            except (KeyError, TypeError, ValueError) as e:
+                raise BadRequest("advisory and message (from /advisory) are required") from e
+            return _resp(200, {"svg": svg})
+        if name == "group_create":
+            return _resp(201, village.create_group(body))
+        if name == "group_get":
+            return _resp(200, village.get_group(args[0]))
+        if name == "farmer_add":
+            return _resp(201, village.add_farmer(args[0], body))
+        if name == "farmer_remove":
+            village.remove_farmer(*args)
+            return _resp(200, {"ok": True})
+        if name == "group_check":
+            night_of = None
+            if body.get("date"):
+                try:
+                    night_of = date.fromisoformat(body["date"])
+                except ValueError as e:
+                    raise BadRequest("date must be YYYY-MM-DD") from e
+            return _resp(200, village.check_group(args[0], night_of, float(body.get("correction_c") or 0.0)))
+        if name == "smoke_create":
+            return _resp(201, village.create_smoke(body))
+        if name == "smoke_get":
+            return _resp(200, village.get_smoke(args[0]))
+        if name == "smoke_join":
+            village.join_smoke(args[0], body)
+            return _resp(200, village.get_smoke(args[0]))
+        if name == "smoke_time":
+            return _resp(200, village.set_smoke_time(args[0], body))
+        if name == "damage_create":
+            return _resp(201, village.create_damage(body))
+        if name == "damage_get":
+            return _resp(200, village.get_damage(args[0]))
+    return None
