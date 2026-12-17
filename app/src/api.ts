@@ -119,3 +119,71 @@ export const getAdvisory = (input: FieldInput) =>
   call<AdvisoryResponse>("/advisory", { method: "POST", body: JSON.stringify(input) });
 export const getReplay = (input: FieldInput & { date: string }) =>
   call<AdvisoryResponse>("/replay", { method: "POST", body: JSON.stringify(input) });
+
+// ---------------------------------------------------------------- picture card
+
+export const getCardSvg = (body: { advisory: Advisory; message: Message; crop_name: string; place: string; farmer?: string | null }) =>
+  call<{ svg: string }>("/card", { method: "POST", body: JSON.stringify(body) }).then((r) => r.svg);
+
+// ---------------------------------------------------------------- Paala Mitra (village volunteer)
+
+export type Pump = NonNullable<FieldInput["pump"]>;
+export type Farmer = {
+  id: string; name: string; crop: string; sown_days: number | null; registered_on: string;
+  pump: Pump; area_acres: number; lang: string; phone: string | null; created_at: string;
+};
+export type Group = { code: string; village: string; volunteer: string; lat: number; lon: number; lang: string; created_at: string; farmers: Farmer[] };
+export type GroupResult = { farmer: Farmer; crop_name: string; advisory: Advisory; message: Message };
+export type GroupCheck = {
+  group: Pick<Group, "code" | "village" | "volunteer" | "lat" | "lon" | "lang">;
+  night_of: string; source: string; protect: number; coldest_at: string | null;
+  counts: Record<Advisory["risk"], number>; results: GroupResult[];
+};
+
+export const createGroup = (b: { village: string; volunteer: string; lat: number; lon: number; lang: string }) =>
+  call<Group>("/groups", { method: "POST", body: JSON.stringify(b) });
+export const getGroup = (code: string) => call<Group>(`/groups/${encodeURIComponent(code)}`);
+export const addFarmer = (code: string, b: { name: string; crop: string; sown_days: number | null; pump: Pump; lang: string; area_acres?: number }) =>
+  call<Farmer>(`/groups/${encodeURIComponent(code)}/farmers`, { method: "POST", body: JSON.stringify(b) });
+export const removeFarmer = (code: string, id: string) =>
+  call<{ ok: boolean }>(`/groups/${encodeURIComponent(code)}/farmers/${encodeURIComponent(id)}`, { method: "DELETE" });
+export const checkGroup = (code: string, b: { date?: string; correction_c?: number } = {}) =>
+  call<GroupCheck>(`/groups/${encodeURIComponent(code)}/check`, { method: "POST", body: JSON.stringify(b) });
+
+// ---------------------------------------------------------------- Saanjha Dhuaan (shared smoke night)
+
+export type SmokeBoard = {
+  code: string; village: string; organiser: string; lat: number; lon: number; night_of: string; start_time: string;
+  group_code: string | null; lang: string; created_at: string;
+  suggestion: { coldest_at: string; min_air_c: number; start_time: string } | null;
+  joined: { name: string; field: string | null; joined_at: string }[];
+  waiting?: string[];
+};
+
+export const createSmoke = (b: { village: string; organiser: string; lat: number; lon: number; lang: string; start_time?: string; group_code?: string | null }) =>
+  call<SmokeBoard>("/smoke", { method: "POST", body: JSON.stringify(b) });
+export const getSmoke = (code: string) => call<SmokeBoard>(`/smoke/${encodeURIComponent(code)}`);
+export const joinSmoke = (code: string, name: string) =>
+  call<SmokeBoard>(`/smoke/${encodeURIComponent(code)}/join`, { method: "POST", body: JSON.stringify({ name }) });
+export const setSmokeTime = (code: string, start_time: string) =>
+  call<SmokeBoard>(`/smoke/${encodeURIComponent(code)}/time`, { method: "POST", body: JSON.stringify({ start_time }) });
+
+// ---------------------------------------------------------------- Nuksaan ka Saboot (damage record)
+
+export type DamageRecord = {
+  id: string; name: string; village: string; lat: number; lon: number; crop: string; crop_name: string; crop_name_en: string;
+  area_acres: number; damage_pct: number; night_of: string; notes: string | null; lang: string; rtl: boolean;
+  estimated_loss_inr: number; recorded_at: string;
+  evidence: {
+    source: string; min_air_c: number; min_leaf_c: number; coldest_at: string; hours_below_2c: number; hours_below_0c: number;
+    clear_and_calm: boolean; stage: string; critical_c: number; cell: string;
+  };
+  labels: Record<string, string>;
+  labels_en: Record<string, string>;
+};
+
+export const createDamage = (b: {
+  name: string; village: string; lat: number; lon: number; crop: string; area_acres: number; damage_pct: number;
+  night_of: string; sown_days?: number | null; notes?: string; lang: string;
+}) => call<DamageRecord>("/damage", { method: "POST", body: JSON.stringify(b) });
+export const getDamage = (id: string) => call<DamageRecord>(`/damage/${encodeURIComponent(id)}`);

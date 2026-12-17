@@ -3,16 +3,21 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 
 import { API_URL, getAdvisory, getCrops, getLanguages, getReplay, type AdvisoryResponse, type Crop, type FieldInput, type Lang } from "./src/api";
+import DamageScreen from "./src/screens/DamageScreen";
 import FieldScreen, { type FieldSetup } from "./src/screens/FieldScreen";
+import HomeScreen from "./src/screens/HomeScreen";
 import LanguageScreen from "./src/screens/LanguageScreen";
+import SmokeScreen, { type SmokePrefill } from "./src/screens/SmokeScreen";
 import TonightScreen, { type Mode } from "./src/screens/TonightScreen";
+import VolunteerScreen from "./src/screens/VolunteerScreen";
 import { colors } from "./src/theme";
 
 // Replay: a real cold-wave night (ERA5 reanalysis) used for demos when no frost is forecast.
 const REPLAY_NIGHT = "2023-01-15";
 const LEARNED_CORRECTION_C = 1.5;
 
-type Screen = "language" | "field" | "tonight";
+type Screen = "language" | "home" | "field" | "tonight" | "volunteer" | "smoke" | "damage";
+const DEFAULT_PLACE = { name: "Sikar", lat: 27.61, lon: 75.14 };
 
 function isoDaysBefore(night: string, days: number) {
   const d = new Date(`${night}T12:00:00`);
@@ -37,6 +42,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
+  const [smokePrefill, setSmokePrefill] = useState<SmokePrefill>(null);
 
   const boot = useCallback(() => {
     setBootError(null);
@@ -78,6 +84,7 @@ export default function App() {
     if (screen === "tonight") void load();
   }, [screen, load]);
 
+  const startPlace = field ? { name: field.place, lat: field.lat, lon: field.lon } : DEFAULT_PLACE;
   let body: React.ReactNode;
   const spinner = <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>;
   if (bootError) {
@@ -91,10 +98,22 @@ export default function App() {
   } else if (!languages.length) {
     body = spinner;
   } else if (screen === "language" || !lang) {
-    body = <LanguageScreen languages={languages} current={lang?.code} onPick={(l) => { setLang(l); setScreen("field"); }} />;
+    body = <LanguageScreen languages={languages} current={lang?.code} onPick={(l) => { setLang(l); setScreen("home"); }} />;
+  } else if (!crops.length) {
+    body = spinner;
+  } else if (screen === "home") {
+    body = <HomeScreen lang={lang} onBack={() => setScreen("language")} onPick={(t) => { if (t === "smoke") setSmokePrefill(null); setScreen(t); }} />;
+  } else if (screen === "volunteer") {
+    body = <VolunteerScreen key={lang.code} lang={lang} languages={languages} crops={crops} startPlace={startPlace} onBack={() => setScreen("home")}
+      onSmoke={(g) => { setSmokePrefill(g); setScreen("smoke"); }} />;
+  } else if (screen === "smoke") {
+    body = <SmokeScreen key={`${lang.code}-${smokePrefill?.code ?? ""}`} lang={lang} startPlace={startPlace} prefill={smokePrefill} onBack={() => setScreen("home")} />;
+  } else if (screen === "damage") {
+    body = <DamageScreen key={lang.code} lang={lang} crops={crops} startPlace={startPlace} startCrop={field?.crop} startName={field?.name}
+      onBack={() => setScreen("home")} />;
   } else if (screen === "field") {
     body = crops.length ? (
-      <FieldScreen key={lang.code} lang={lang} crops={crops} initial={field ?? undefined} onBack={() => setScreen("language")}
+      <FieldScreen key={lang.code} lang={lang} crops={crops} initial={field ?? undefined} onBack={() => setScreen("home")}
         onDone={(f) => { setField(f); setScreen("tonight"); }} />
     ) : spinner;
   } else {

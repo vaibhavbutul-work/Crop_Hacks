@@ -48,7 +48,7 @@ def test_codes_avoid_confusing_characters():
 
 def test_volunteer_registers_farmers_and_checks_everyone():
     code, g = call("POST", "/groups", {"village": "Palsana", "volunteer": "Sunita", **SIKAR, "lang": "hi"})
-    assert code == 201 and len(g["code"]) == 6
+    assert code == 201 and len(g["code"]) == 6 and g["farmers"] == []
     for name, crop, days in [("Ramesh", "sarson", 60), ("Geeta", "potato", 20), ("Mohan", "wheat", 45)]:
         c, f = call("POST", f"/groups/{g['code']}/farmers", {"name": name, "crop": crop, "sown_days": days})
         assert c == 201 and f["lang"] == "hi"

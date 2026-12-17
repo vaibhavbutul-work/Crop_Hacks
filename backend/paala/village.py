@@ -94,7 +94,7 @@ def create_group(body: dict) -> dict:
         "lat": lat, "lon": lon, "lang": _lang(body), "created_at": now_ist().isoformat(timespec="seconds"),
     }
     store.put(item)
-    return _public(item)
+    return {**_public(item), "farmers": []}
 
 
 def _public(item: dict) -> dict:
@@ -307,8 +307,8 @@ def create_damage(body: dict) -> dict:
         raise Invalid("night_of (YYYY-MM-DD) is required") from e
     if night_of > tonight():
         raise Invalid("the frost night cannot be in the future")
-    if night_of < tonight() - timedelta(days=365 * 3):
-        raise Invalid("records older than three years are not accepted")
+    if night_of < tonight() - timedelta(days=365 * 5):  # ERA5 goes back decades; claims rarely older than a season
+        raise Invalid("records older than five years are not accepted")
     try:
         damage_pct = int(body.get("damage_pct"))
         area = float(body.get("area_acres") or 1.0)

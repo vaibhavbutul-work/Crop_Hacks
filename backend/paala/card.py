@@ -189,17 +189,16 @@ def render_svg(advisory: dict, message: dict, crop_name: str, place: str, farmer
             if end:
                 parts.append(f'<path d="M{cx + cr + 10} {cy} l26 0 m-9 -8 l9 8 l-9 8" fill="none" stroke="{MUTED}" stroke-width="3" stroke-linecap="round"/>')
                 parts.append(_clock(cx + 2 * cr + 46, cy, cr, end))
-                label = f"{label} – {messages.format_time(end, lang)}"
-            text_x = cx + (4 * cr + 66 if end else 2 * cr + 14) - cr
-            text_x = max(text_x, 290 if not end else 0)
-            if end:
-                parts.append(_t(cx - cr, y + row_h - 22, label, 19, 700, INK))
+                tx2 = cx + 3 * cr + 62
+                parts.append(_t(tx2, cy - 4, messages.format_time(start, lang), 22, 700, INK))
+                parts.append(_t(tx2, cy + 24, f"– {messages.format_time(end, lang)}", 22, 700, INK))
             else:
+                text_x = cx + cr + 24
                 parts.append(_t(text_x, cy - 6, label, 26, 700, INK))
                 for i, line in enumerate(_wrap(caption, 22, 2)):
-                    parts.append(_t(text_x, cy + 24 + i * 24, line, 17, 400, MUTED, rtl=False))
+                    parts.append(_t(text_x, cy + 24 + i * 24, line, 17, 400, MUTED))
         else:
-            for i, line in enumerate(_wrap(caption or headline, 30, 3)):
+            for i, line in enumerate(_wrap(caption, 30, 3)):
                 parts.append(_t(150, cy - 10 + i * 26, line, 19, 600 if i == 0 else 400, INK))
         y += row_h
 

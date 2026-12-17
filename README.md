@@ -20,6 +20,10 @@ languages, and they ignore the farmer's crop, its growth stage, and the hours th
 | 👥 **Learns from villagers** | Farmers' one-tap morning reply ("frost came / didn't") builds a per-village correction. Coarse weather models run warm on clear calm nights, and this fixes it. |
 | 🗣️ **13 languages, built for farmers who can't read** | Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam, Punjabi, Assamese, English. Big icons, colors, and a 🔊 Listen button using the phone's own voices. |
 | 🇮🇳 **All of India, any crop** | GPS or village search. The app detects the state and elevation and shows the crops actually grown there first (e.g. mustard in Rajasthan, tea in the Nilgiris, apple in Shimla), with all 41 crops one tap away and an AI fallback for any other crop. |
+| 🖼️ **Picture card** | Tonight's advice as one image: a traffic light, a drawing for each job (water, smoke, cover, wake up) and a clock face for its time. Understood without reading; share it on WhatsApp or print it. |
+| 🤝 **Paala Mitra (village volunteer)** | One person with a smartphone registers 10–20 farmers who have none, checks tonight for all of them in one go (one weather fetch per village), and reads out or shows each farmer's card in that farmer's own language. |
+| 🔥 **Saanjha Dhuaan (shared smoke night)** | Smoke from one field drifts away; smoke from the whole village at the same hour stays. One person sets the start time (suggested: 90 min before the coldest hour), the others confirm, and everyone sees who is in and who hasn't confirmed yet. |
+| 📄 **Nuksaan ka Saboot (damage record)** | A dated record of frost damage with that night's measured weather (ERA5) attached, in the farmer's language with English alongside, to show the Patwari during the crop-loss survey (*girdawari*). |
 
 ## Proof on a real night: Sikar, Rajasthan, 15 January 2023 (cold wave)
 Replay mode runs the full system on ERA5 reanalysis weather for a past night:
@@ -38,9 +42,12 @@ API Gateway (HTTP API) ──► Lambda: paala.api  ──► Open-Meteo forecas
                                     ├─ frost engine (leaf-temperature model, ensemble probability)
                                     ├─ advisor (crop stage, cost vs loss, power-slot fitting)
                                     ├─ messages (reviewed templates, 13 languages)
+                                    ├─ card (SVG picture card)
+                                    ├─ village (volunteer groups, smoke nights, damage records) ──► DynamoDB (single table)
                                     └─ Strands Agents + Amazon Bedrock (unknown-crop classification)
 ```
-In progress: DynamoDB (fields, feedback, village corrections), EventBridge Scheduler + Step Functions
+Locally the same storage code writes a JSON file (`backend/.data/`); on Lambda `TABLE_NAME` switches it to DynamoDB.
+In progress: feedback and village corrections in DynamoDB, EventBridge Scheduler + Step Functions
 (6 PM nightly run grouped by ~11 km forecast cell, 4 AM wake-up), Amazon Polly / Transcribe, SNS,
 Amplify Hosting, Cognito. Everything is defined in [`infra/template.yaml`](infra/template.yaml) (AWS SAM).
 

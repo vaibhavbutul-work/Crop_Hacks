@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { getApproximate, getRegion, searchPlaces, type Approximate, type Crop, type FieldInput, type Lang, type Place, type PowerSlot, type Region } from "../api";
-import { getPosition, GPS_HELP } from "../location";
+import { getRegion, type Crop, type FieldInput, type Lang, type PowerSlot, type Region } from "../api";
+import PlacePicker from "../PlacePicker";
 import { colors, radius } from "../theme";
 import { Card, Chip, CropPhoto, Header, Icon, Label, PrimaryButton, type IconName } from "../ui";
 
@@ -49,16 +49,8 @@ export default function FieldScreen({ lang, crops, initial, onDone, onBack }: Pr
   const [pump, setPump] = useState<FieldSetup["pump"]>(initial?.pump ?? "electric");
   const [name, setName] = useState(initial?.name ?? "");
 
-  const [locating, setLocating] = useState(false);
-  const [gpsMsg, setGpsMsg] = useState<string | null>(null);
-  const [gpsDetail, setGpsDetail] = useState<string | null>(null);
-  const [approx, setApprox] = useState<Approximate | null>(null);
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Place[]>([]);
-  const [searching, setSearching] = useState(false);
   const [cropQuery, setCropQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
-  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Region (state, elevation, usual crops) follows the chosen place.
   useEffect(() => {
@@ -73,35 +65,6 @@ export default function FieldScreen({ lang, crops, initial, onDone, onBack }: Pr
       .catch(() => alive && setRegion(null));
     return () => { alive = false; };
   }, [place.lat, place.lon]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Debounced village / town search.
-  useEffect(() => {
-    if (searchTimer.current) clearTimeout(searchTimer.current);
-    if (query.trim().length < 2) { setResults([]); return; }
-    searchTimer.current = setTimeout(() => {
-      setSearching(true);
-      searchPlaces(query, lang.code).then(setResults).catch(() => setResults([])).finally(() => setSearching(false));
-    }, 350);
-  }, [query, lang.code]);
-
-  async function useGps() {
-    setLocating(true);
-    setGpsMsg(null);
-    setGpsDetail(null);
-    setApprox(null);
-    const r = await getPosition();
-    if (r.ok) {
-      setLocating(false);
-      setPlace({ name: ui.use_location, lat: +r.lat.toFixed(3), lon: +r.lon.toFixed(3) });
-      setUserPickedCrop(false);
-      return;
-    }
-    setGpsMsg(GPS_HELP[r.reason]);
-    setGpsDetail(r.detail ?? null);
-    // Offer (never auto-apply) a city-level guess from the internet connection.
-    setApprox(await getApproximate().catch(() => null));
-    setLocating(false);
-  }
 
   const suggested = useMemo(
     () =>
@@ -138,75 +101,14 @@ export default function FieldScreen({ lang, crops, initial, onDone, onBack }: Pr
       <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
         <Text style={styles.h1}>{ui.my_field}</Text>
 
-        <Card>
-          <Label icon="map-marker-outline">{ui.find_place}</Label>
-          <View style={styles.placeNow}>
-            <Icon name="map-marker" size={22} color={colors.primary} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.placeName}>{placeLine}</Text>
-              <Text style={styles.placeMeta}>
-                {place.lat.toFixed(3)}°N, {place.lon.toFixed(3)}°E
-                {region?.elevation != null ? ` · ${Math.round(region.elevation)} m` : ""}
-              </Text>
-            </View>
-            {!region && <ActivityIndicator color={colors.primary} />}
-          </View>
-          <Pressable onPress={useGps} accessibilityRole="button" style={({ pressed }) => [styles.gpsBtn, pressed && { opacity: 0.85 }]}>
-            {locating ? <ActivityIndicator color={colors.primary} /> : <Icon name="crosshairs-gps" size={20} color={colors.primary} />}
-            <Text style={styles.gpsText}>{ui.use_location}</Text>
-          </Pressable>
-          {gpsMsg && (
-            <View style={styles.notice}>
-              <Icon name="information-outline" size={18} color={colors.caution} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.noticeText}>{gpsMsg}</Text>
-                {gpsDetail && <Text style={styles.noticeDetail}>{gpsDetail}</Text>}
-              </View>
-            </View>
-          )}
-          {approx && (
-            <View style={styles.approx}>
-              <Icon name="map-marker-question-outline" size={22} color={colors.primary} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.approxTitle}>Near {[approx.city, approx.state].filter(Boolean).join(", ")}?</Text>
-                <Text style={styles.approxSub}>Rough guess from your internet connection. It can be far off, so please confirm.</Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.approxBtn, pressed && { opacity: 0.85 }]}
-                onPress={() => {
-                  setPlace({ name: approx.city ?? ui.use_location, lat: approx.lat, lon: approx.lon });
-                  setUserPickedCrop(false);
-                  setApprox(null);
-                  setGpsMsg(null);
-                  setGpsDetail(null);
-                }}
-              >
-                <Text style={styles.approxBtnText}>{ui.yes}</Text>
-              </Pressable>
-            </View>
-          )}
-          <View style={styles.searchBox}>
-            <Icon name="magnify" size={20} color={colors.muted} />
-            <TextInput value={query} onChangeText={setQuery} placeholder={ui.find_place} placeholderTextColor={colors.faint} style={styles.searchInput} />
-            {searching && <ActivityIndicator color={colors.muted} />}
-          </View>
-          {results.map((p) => (
-            <Pressable
-              key={`${p.lat},${p.lon}`}
-              style={({ pressed }) => [styles.result, pressed && { backgroundColor: colors.surfaceAlt }]}
-              onPress={() => {
-                setPlace({ name: p.name, lat: p.lat, lon: p.lon });
-                setUserPickedCrop(false);
-                setQuery("");
-                setResults([]);
-              }}
-            >
-              <Text style={styles.resultName}>{p.name}</Text>
-              <Text style={styles.resultMeta}>{[p.district, p.state].filter(Boolean).join(", ")}</Text>
-            </Pressable>
-          ))}
-        </Card>
+        <PlacePicker
+          lang={lang}
+          place={place}
+          title={placeLine}
+          meta={region?.elevation != null ? `${Math.round(region.elevation)} m` : undefined}
+          busy={!region}
+          onPlace={(p) => { setPlace(p); setUserPickedCrop(false); }}
+        />
 
         <Card>
           <Label icon="sprout-outline">{region ? `${ui.crops_here} · ${region.state}` : ui.crop}</Label>
@@ -308,39 +210,17 @@ const styles = StyleSheet.create({
   wrap: { padding: 16, gap: 14, maxWidth: 820, alignSelf: "center", width: "100%" },
   langTag: { fontSize: 14, color: colors.muted },
   h1: { fontSize: 26, fontWeight: "700", color: colors.ink },
-  placeNow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  placeName: { fontSize: 18, fontWeight: "600", color: colors.ink },
-  placeMeta: { fontSize: 13, color: colors.muted, marginTop: 2 },
-  gpsBtn: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 12,
-    borderRadius: radius.md, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primarySoft,
-  },
-  gpsText: { color: colors.primary, fontWeight: "600", fontSize: 16 },
-  notice: { flexDirection: "row", gap: 8, padding: 10, borderRadius: radius.sm, backgroundColor: colors.cautionSoft },
-  noticeText: { flex: 1, color: colors.ink, fontSize: 14, lineHeight: 20 },
   searchBox: {
     flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: colors.line,
     borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.surfaceAlt,
   },
   searchInput: { flex: 1, paddingVertical: 12, fontSize: 16, color: colors.ink },
-  result: { paddingVertical: 10, paddingHorizontal: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  resultName: { fontSize: 16, color: colors.ink, fontWeight: "500" },
-  resultMeta: { fontSize: 13, color: colors.muted },
   cropGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   tile: { width: 116, padding: 6, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, gap: 6 },
   tileActive: { borderColor: colors.primary, borderWidth: 2, padding: 5, backgroundColor: colors.primarySoft },
   tileName: { fontSize: 14, color: colors.ink, textAlign: "center" },
   tileHa: { fontSize: 11, color: colors.muted, textAlign: "center", marginTop: -4 },
   sourceLine: { fontSize: 12, color: colors.muted, lineHeight: 17 },
-  noticeDetail: { fontSize: 12, color: colors.muted, marginTop: 4 },
-  approx: {
-    flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: radius.md,
-    borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surface,
-  },
-  approxTitle: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  approxSub: { fontSize: 12, color: colors.muted, marginTop: 2 },
-  approxBtn: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: radius.sm, backgroundColor: colors.primary },
-  approxBtnText: { color: "#fff", fontWeight: "700", fontSize: 15 },
   check: {
     position: "absolute", top: 10, right: 10, width: 22, height: 22, borderRadius: 11,
     backgroundColor: colors.primary, alignItems: "center", justifyContent: "center",

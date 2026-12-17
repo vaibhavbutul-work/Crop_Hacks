@@ -4,7 +4,8 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, Vie
 
 import type { AdvisoryResponse, Lang } from "../api";
 import { colors, radius, riskStyle, speechCode } from "../theme";
-import { Card, CropPhoto, Header, Icon, Label, PrimaryButton, type IconName } from "../ui";
+import PictureCard from "../PictureCard";
+import { Card, clock, CropPhoto, Header, Icon, Label, PrimaryButton, type IconName } from "../ui";
 
 const ACTION_ICON: Record<string, IconName> = { irrigate: "water-outline", smoke: "weather-fog", cover: "home-roof" };
 const ACTION_KEY = { irrigate: "act_irrigate", smoke: "act_smoke", cover: "act_cover" } as const;
@@ -24,17 +25,11 @@ type Props = {
   onRetry: () => void;
 };
 
-function clock(iso: string | null) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const h = d.getHours();
-  return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-}
-
 export default function TonightScreen({ lang, place, cropName, data, loading, error, mode, onMode, onEdit, onRetry }: Props) {
   const ui = lang.ui;
   const [speaking, setSpeaking] = useState(false);
   const [feedback, setFeedback] = useState<"yes" | "no" | null>(null);
+  const [showCard, setShowCard] = useState(false);
 
   useEffect(() => () => void Speech.stop(), []);
   useEffect(() => setFeedback(null), [data]);
@@ -122,7 +117,15 @@ export default function TonightScreen({ lang, place, cropName, data, loading, er
                 </View>
               )}
 
-              <PrimaryButton label={ui.listen} icon={speaking ? "stop" : "volume-high"} color={colors.primary} onPress={() => toggleSpeech(msg.text)} />
+              <View style={styles.heroBtns}>
+                <View style={{ flex: 1 }}>
+                  <PrimaryButton label={ui.listen} icon={speaking ? "stop" : "volume-high"} color={colors.primary} onPress={() => toggleSpeech(msg.text)} />
+                </View>
+                <Pressable onPress={() => setShowCard(true)} accessibilityRole="button" style={({ pressed }) => [styles.cardBtn, pressed && { opacity: 0.85 }]}>
+                  <Icon name="image-outline" size={22} color={colors.primary} />
+                  <Text style={styles.cardBtnText}>{ui.picture_card}</Text>
+                </Pressable>
+              </View>
             </View>
 
             {adv.actions.map((a, i) => (
@@ -162,6 +165,9 @@ export default function TonightScreen({ lang, place, cropName, data, loading, er
           </>
         )}
       </ScrollView>
+      {showCard && adv && msg && (
+        <PictureCard lang={lang} advisory={adv} message={msg} cropName={cropName} place={place.split(",")[0]} onClose={() => setShowCard(false)} />
+      )}
     </View>
   );
 }
@@ -233,6 +239,12 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 14, fontWeight: "700" },
   heroText: { fontSize: 22, fontWeight: "700", color: colors.ink, lineHeight: 32 },
   meter: { flexDirection: "row", gap: 4 },
+  heroBtns: { flexDirection: "row", gap: 10, alignItems: "stretch" },
+  cardBtn: {
+    flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: 16,
+    borderRadius: radius.md, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primarySoft,
+  },
+  cardBtnText: { color: colors.primary, fontWeight: "700", fontSize: 16 },
   meterCell: { flex: 1, height: 10, borderRadius: 3 },
   meterLabel: { fontSize: 14, color: colors.muted },
   action: {
