@@ -64,7 +64,8 @@ export default function App() {
       sowing_date: field.sownDaysAgo == null ? null : isoDaysBefore(night, field.sownDaysAgo),
       pump: field.pump,
       power_slots: field.power,
-      correction_c: mode.replay && mode.learned ? LEARNED_CORRECTION_C : 0,
+      // Live: the server uses what this village's morning answers taught it. Replay demo: an example correction, or none.
+      correction_c: mode.replay ? (mode.learned ? LEARNED_CORRECTION_C : 0) : undefined,
       lang: lang.code,
       name: field.name || undefined,
     };
@@ -119,7 +120,7 @@ export default function App() {
   } else {
     const cropName = crops.find((c) => c.id === field?.crop.id)?.name ?? field?.crop.name ?? "";
     body = (
-      <TonightScreen lang={lang} place={field?.place ?? ""} cropName={cropName} data={data} loading={loading} error={error}
+      <TonightScreen lang={lang} place={field?.place ?? ""} lat={field?.lat ?? 0} lon={field?.lon ?? 0} cropId={field?.crop.id ?? ""} cropName={cropName} data={data} loading={loading} error={error}
         mode={mode} onMode={setMode} onEdit={() => setScreen("field")} onRetry={load} />
     );
   }

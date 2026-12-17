@@ -60,7 +60,7 @@ def get_blobs() -> Blobs:
     global _blobs
     if _blobs is None:
         bucket = os.environ.get("BUCKET_NAME")
-        _blobs = S3Blobs(bucket) if bucket else LocalBlobs(Path(__file__).resolve().parents[1] / ".data" / "blobs")
+        _blobs = S3Blobs(bucket) if bucket else LocalBlobs(Path(__file__).resolve().parents[2] / ".localdata" / "blobs")
     return _blobs
 
 

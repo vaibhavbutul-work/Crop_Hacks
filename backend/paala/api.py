@@ -12,6 +12,9 @@ Routes
   GET  /locate                   approximate location from the caller's IP (offered to confirm, never auto-applied)
   POST /advisory   {lat, lon, crop, sowing_date?, area_acres?, pump?, power_slots?, lang?, name?}
   POST /replay     same body + {"date": "2023-01-16"}   (real past night, ERA5 reanalysis)
+  POST /feedback   {lat, lon, frost: yes|no, night_of?, device?, farmer_id?, crop?}  morning answer -> learned correction
+  GET  /correction?lat=..&lon=..   the correction learned for that ~11 km cell
+  POST /speak      {text, lang}   MP3 from Amazon Polly (hi, en), cached in S3; 404 when no voice
   POST /card       {advisory, message, crop_name, place, farmer?}  -> picture card SVG
 
   Paala Mitra (village volunteer)
@@ -42,7 +45,7 @@ import json
 import re
 from datetime import date, datetime, timedelta, timezone
 
-from . import advisor, card, crops, messages, notify, region, village, weather
+from . import advisor, card, crops, learning, messages, notify, region, speech, village, weather
 
 IST = timezone(timedelta(hours=5, minutes=30))
 CORS = {
@@ -93,14 +96,26 @@ def _field_request(body: dict) -> advisor.FieldRequest:
         area_acres=float(body.get("area_acres") or 1.0),
         pump=body.get("pump") or "electric",
         power_slots=body.get("power_slots") or None,
-        correction_c=float(body.get("correction_c") or 0.0),
+        correction_c=_correction(body, lat, lon),
     )
+
+
+def _correction(body: dict, lat: float, lon: float) -> float:
+    """An explicit correction wins (demo replays); otherwise the one learned from this village's answers."""
+    if body.get("correction_c") not in (None, ""):
+        try:
+            return max(-learning.LIMIT_C, min(learning.LIMIT_C, float(body["correction_c"])))
+        except (TypeError, ValueError) as e:
+            raise BadRequest("correction_c must be a number") from e
+    return learning.correction_for(lat, lon, _tonight())["correction_c"]
 
 
 def _advisory_response(req: advisor.FieldRequest, night: weather.NightWeather, body: dict) -> dict:
     adv = advisor.advise(req, night).to_dict()
     lang = body.get("lang") or messages.DEFAULT_LANG
-    return {"advisory": adv, "message": messages.render(adv, lang, body.get("name"))}
+    learned = learning.correction_for(req.lat, req.lon, _tonight())
+    return {"advisory": adv, "message": messages.render(adv, lang, body.get("name")),
+            "correction": {**learned, "used_c": req.correction_c}}
 
 
 def handle_advisory(body: dict) -> dict:
@@ -156,6 +171,24 @@ def lambda_handler(event: dict, context=None) -> dict:  # noqa: ARG001
             if not (6.0 <= lat <= 37.5 and 68.0 <= lon <= 97.5):
                 raise BadRequest("location must be inside India")
             return _resp(200, region.describe(lat, lon))
+        if method == "GET" and path == "/correction":
+            try:
+                lat, lon = float(query["lat"]), float(query["lon"])
+            except (KeyError, ValueError) as e:
+                raise BadRequest("lat and lon are required") from e
+            return _resp(200, learning.correction_for(lat, lon, _tonight()))
+        if method == "POST" and path == "/speak":
+            body = json.loads(event.get("body") or "{}")
+            try:
+                audio = speech.speak(body.get("text", ""), body.get("lang") or messages.DEFAULT_LANG)
+            except speech.NoVoice as e:
+                return _resp(404, {"error": str(e)})
+            except ValueError as e:
+                raise BadRequest(str(e)) from e
+            return {"statusCode": 200, "isBase64Encoded": True, "body": base64.b64encode(audio).decode("ascii"),
+                    "headers": {"content-type": "audio/mpeg", "cache-control": "public, max-age=86400", **CORS}}
+        if method == "POST" and path == "/feedback":
+            return _resp(201, learning.record(json.loads(event.get("body") or "{}"), datetime.now(IST).date()))
         if method == "POST" and path in ("/advisory", "/replay"):
             body = json.loads(event.get("body") or "{}")
             return _resp(200, handle_advisory(body) if path == "/advisory" else handle_replay(body))
@@ -163,7 +196,7 @@ def lambda_handler(event: dict, context=None) -> dict:  # noqa: ARG001
         if routed is not None:
             return routed
         return _resp(404, {"error": "not found"})
-    except (BadRequest, village.Invalid) as e:
+    except (BadRequest, village.Invalid, learning.Invalid) as e:
         return _resp(400, {"error": str(e)})
     except village.NotFound as e:
         return _resp(404, {"error": str(e)})
@@ -227,7 +260,7 @@ def _village_routes(method: str, path: str, event: dict) -> dict | None:
                     night_of = date.fromisoformat(body["date"])
                 except ValueError as e:
                     raise BadRequest("date must be YYYY-MM-DD") from e
-            corr = float(body.get("correction_c") or 0.0)
+            corr = None if body.get("correction_c") in (None, "") else float(body["correction_c"])
             if name == "group_notify":
                 return _resp(200, notify.notify_group(args[0], night_of, corr, bool(body.get("only_at_risk", True))))
             return _resp(200, village.check_group(args[0], night_of, corr))

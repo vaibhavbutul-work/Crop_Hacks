@@ -202,9 +202,17 @@ def _sowing_date(farmer: dict, night_of: date) -> date | None:
     return night_of - timedelta(days=farmer["sown_days"])  # replay of a past night: same stage as today
 
 
-def check_group(code: str, night_of: date | None = None, correction_c: float = 0.0) -> dict:
-    """Tonight's advisory for every farmer in the group, from one weather fetch for the village."""
+def check_group(code: str, night_of: date | None = None, correction_c: float | None = None) -> dict:
+    """Tonight's advisory for every farmer in the group, from one weather fetch for the village.
+
+    correction_c None: use the correction learned from this village's morning answers.
+    """
+    from . import learning
+
     group = get_group(code)
+    learned = learning.correction_for(group["lat"], group["lon"], now_ist().date())
+    if correction_c is None:
+        correction_c = learned["correction_c"]
     night_of = night_of or tonight()
     night = _night_for(group["lat"], group["lon"], night_of)
     results = []
@@ -232,6 +240,7 @@ def check_group(code: str, night_of: date | None = None, correction_c: float = 0
         "counts": counts,
         "protect": sum(1 for r in results if r["advisory"]["protect"]),
         "coldest_at": coldest,
+        "correction": {**learned, "used_c": correction_c},
         "results": results,
     }
 

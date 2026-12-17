@@ -98,7 +98,7 @@ def mask(phone: str) -> str:
     return phone[:3] + "•••••" + phone[-4:]
 
 
-def notify_group(code: str, night_of: date | None = None, correction_c: float = 0.0, only_at_risk: bool = True,
+def notify_group(code: str, night_of: date | None = None, correction_c: float | None = None, only_at_risk: bool = True,
                  send: list[Provider] | None = None) -> dict:
     """Check the group and message every farmer who needs to act tonight (or everyone)."""
     check = village.check_group(code, night_of, correction_c)
@@ -158,3 +158,17 @@ def nightly(event=None, context=None) -> dict:  # noqa: ARG001
             summary.append({"group": g["code"], "error": str(e)[:200]})
     print(json.dumps({"nightly": summary}))
     return {"groups": len(summary)}
+
+
+# ---------------------------------------------------------------- Step Functions steps (infra/template.yaml)
+
+def list_groups(event=None, context=None) -> dict:  # noqa: ARG001
+    """Step 1 of the nightly state machine: every registered village group."""
+    return {"groups": [{"code": g["code"]} for g in get_store().query("GROUPS", "GROUP#")]}
+
+
+def notify_one(event, context=None) -> dict:  # noqa: ARG001
+    """Step 2 (run in parallel by a Map state): check one group and message its at-risk farmers."""
+    r = notify_group(event["code"])
+    return {"group": event["code"], "night_of": r["night_of"], "messages": len(r["messages"]),
+            "sent": sum(1 for m in r["messages"] for d in m["deliveries"] if d.get("status") == "sent")}

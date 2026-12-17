@@ -2,7 +2,8 @@ import * as Speech from "expo-speech";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
-import type { AdvisoryResponse, Lang } from "../api";
+import { sendFeedback, type AdvisoryResponse, type Correction, type Lang } from "../api";
+import { remember } from "../share";
 import { colors, radius, riskStyle, speechCode } from "../theme";
 import PictureCard from "../PictureCard";
 import { Card, clock, CropPhoto, Header, Icon, Label, PrimaryButton, type IconName } from "../ui";
@@ -15,6 +16,9 @@ export type Mode = { replay: boolean; learned: boolean };
 type Props = {
   lang: Lang;
   place: string;
+  lat: number;
+  lon: number;
+  cropId: string;
   cropName: string;
   data: AdvisoryResponse | null;
   loading: boolean;
@@ -25,14 +29,31 @@ type Props = {
   onRetry: () => void;
 };
 
-export default function TonightScreen({ lang, place, cropName, data, loading, error, mode, onMode, onEdit, onRetry }: Props) {
+export default function TonightScreen({ lang, place, lat, lon, cropId, cropName, data, loading, error, mode, onMode, onEdit, onRetry }: Props) {
   const ui = lang.ui;
   const [speaking, setSpeaking] = useState(false);
   const [feedback, setFeedback] = useState<"yes" | "no" | null>(null);
   const [showCard, setShowCard] = useState(false);
 
   useEffect(() => () => void Speech.stop(), []);
-  useEffect(() => setFeedback(null), [data]);
+  const [learned, setLearned] = useState<Correction | null>(null);
+  const [fbErr, setFbErr] = useState<string | null>(null);
+  useEffect(() => { setFeedback(null); setLearned(null); setFbErr(null); }, [data]);
+
+  async function answer(v: "yes" | "no") {
+    setFeedback(v);
+    setFbErr(null);
+    try {
+      let device = remember.get("device");
+      if (!device) {
+        device = Math.random().toString(36).slice(2, 12);
+        remember.set("device", device);
+      }
+      setLearned(await sendFeedback({ lat, lon, frost: v, device, crop: cropId }));
+    } catch (e) {
+      setFbErr((e as Error).message);
+    }
+  }
 
   function toggleSpeech(text: string) {
     if (speaking) {
@@ -69,7 +90,7 @@ export default function TonightScreen({ lang, place, cropName, data, loading, er
           <View style={styles.learnRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.learnTitle}>15 Jan 2023 cold wave · village correction</Text>
-              <Text style={styles.learnSub}>Apply what farmers' morning reports taught us: this village runs 1.5 °C colder than the forecast.</Text>
+              <Text style={styles.learnSub}>Example: what a village learns after a few winters of morning answers (here, 1.5 °C colder than the forecast). Live forecasts use your own village's answers.</Text>
             </View>
             <Switch
               value={mode.learned}
@@ -150,13 +171,31 @@ export default function TonightScreen({ lang, place, cropName, data, loading, er
 
             <NightChart hourly={adv.hourly} coldest={adv.coldest_at} />
 
-            <Card>
-              <Text style={[styles.feedbackQ, rtl]}>{msg.feedback_text}</Text>
-              <View style={styles.feedbackRow}>
-                <FeedbackButton icon="thumb-up-outline" label={ui.yes} active={feedback === "yes"} onPress={() => setFeedback("yes")} />
-                <FeedbackButton icon="thumb-down-outline" label={ui.no} active={feedback === "no"} onPress={() => setFeedback("no")} />
-              </View>
-            </Card>
+            {!mode.replay && (
+              <Card>
+                <Text style={[styles.feedbackQ, rtl]}>{msg.feedback_text}</Text>
+                <View style={styles.feedbackRow}>
+                  <FeedbackButton icon="thumb-up-outline" label={ui.yes} active={feedback === "yes"} onPress={() => answer("yes")} />
+                  <FeedbackButton icon="thumb-down-outline" label={ui.no} active={feedback === "no"} onPress={() => answer("no")} />
+                </View>
+                {learned && (
+                  <Text style={styles.learnSub}>
+                    Thank you. {learned.answers} {learned.answers === 1 ? "answer" : "answers"} from your area so far.{" "}
+                    {learned.learning
+                      ? "A few more mornings and the forecast will adjust to your village."
+                      : Math.abs(learned.correction_c) < 0.2
+                        ? "The forecast matches your village well."
+                        : `Your village runs about ${Math.abs(learned.correction_c).toFixed(1)} °C ${learned.correction_c > 0 ? "colder" : "warmer"} than the forecast; tonight's advice already includes this.`}
+                  </Text>
+                )}
+                {fbErr && <Text style={styles.learnSub}>{fbErr}</Text>}
+              </Card>
+            )}
+            {!mode.replay && data?.correction && data.correction.answers > 0 && !learned && (
+              <Text style={styles.learnSub}>
+                Village correction from {data.correction.answers} morning {data.correction.answers === 1 ? "answer" : "answers"}: {data.correction.correction_c > 0 ? "+" : ""}{data.correction.correction_c.toFixed(1)} °C
+              </Text>
+            )}
 
             <Text style={styles.meta}>
               {adv.night_of} · {adv.stage.replace(/_/g, " ")}{adv.estimated_crop ? " (estimated)" : ""} · air {adv.min_air_c}°C ·{" "}

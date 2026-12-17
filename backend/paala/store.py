@@ -135,7 +135,7 @@ def get_store() -> Store:
         if table:
             _store = DynamoStore(table)
         else:
-            default = Path(__file__).resolve().parents[1] / ".data" / "paala.json"
+            default = Path(__file__).resolve().parents[2] / ".localdata" / "paala.json"  # outside backend/, so never packaged for Lambda
             _store = LocalStore(os.environ.get("PAALA_DATA_FILE", default))
     return _store
 

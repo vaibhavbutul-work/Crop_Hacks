@@ -42,3 +42,13 @@ def cold_night():
 @pytest.fixture
 def mild_night():
     return make_night(MILD_NIGHT)
+
+
+@pytest.fixture(autouse=True)
+def _isolated_store(tmp_path):
+    """Every test gets an empty store, so learned corrections never leak in from the developer's data."""
+    from paala import store
+
+    store.set_store(store.LocalStore(tmp_path / "isolated.json"))
+    yield
+    store.set_store(None)

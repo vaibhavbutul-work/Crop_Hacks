@@ -1,6 +1,21 @@
 // Client for the Paala Pehredaar API (AWS Lambda behind API Gateway, or local_server.py in development).
 
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8787").replace(/\/$/, "");
+import Constants from "expo-constants";
+import { Platform } from "react-native";
+
+/** Where the API lives. Set EXPO_PUBLIC_API_URL to override (e.g. the AWS API Gateway URL).
+ *  In development the API runs on the same laptop as Expo, port 8787, so use the laptop's address:
+ *  - website: the host in the address bar (localhost, or the laptop's Wi-Fi IP when opened from a phone)
+ *  - Expo Go on a phone: the host Expo Go loaded the app from (e.g. 192.168.1.5:8081) */
+function devApiUrl(): string {
+  if (Platform.OS === "web" && typeof window !== "undefined" && window.location?.hostname) {
+    return `http://${window.location.hostname}:8787`;
+  }
+  const host = Constants.expoConfig?.hostUri?.split(":")[0];
+  return `http://${host || "localhost"}:8787`;
+}
+
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || devApiUrl()).replace(/\/$/, "");
 
 export type Lang = {
   code: string;
@@ -65,7 +80,10 @@ export type Message = {
   feedback_text: string;
 };
 
-export type AdvisoryResponse = { advisory: Advisory; message: Message };
+export type Correction = { cell: string; correction_c: number; answers: number; frost_answers: number; learning: boolean; used_c?: number };
+export type AdvisoryResponse = { advisory: Advisory; message: Message; correction?: Correction };
+export const sendFeedback = (b: { lat: number; lon: number; frost: "yes" | "no"; device: string; crop?: string; night_of?: string }) =>
+  call<Correction & { recorded: { night_of: string; frost: boolean; model_min_leaf_c: number } }>("/feedback", { method: "POST", body: JSON.stringify(b) });
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {

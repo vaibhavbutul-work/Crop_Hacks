@@ -248,7 +248,7 @@ function GroupView({ lang, languages, crops, group, onChange, onLeave, onSmoke }
           </View>
           {check && (
             <Text style={s.muted}>
-              {replay ? "Showing: 15 Jan 2023 cold wave, with this village's learned correction (+1.5 °C colder)" : "Showing: tonight's live forecast"}
+              {replay ? "Showing: 15 Jan 2023 cold wave, with an example village correction (+1.5 °C colder). Live checks use this village's own morning answers" : "Showing: tonight's live forecast"}
             </Text>
           )}
           {checking && <ActivityIndicator color={colors.primary} />}
