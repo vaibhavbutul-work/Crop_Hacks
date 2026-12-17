@@ -1,0 +1,219 @@
+{
+  "wheat": {
+    "file": "File:Vehnäpelto_6.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Vehn%C3%A4pelto_6.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "kallerna"
+  },
+  "barley": {
+    "file": "File:Barley_(Hordeum_vulgare)_-_United_States_National_Arboretum_-_24_May_2009.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Barley_(Hordeum_vulgare)_-_United_States_National_Arboretum_-_24_May_2009.jpg",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "artist": "Cliff from Arlington, Virginia, USA"
+  },
+  "mustard": {
+    "file": "File:Mustard field near Chandigarh.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Mustard_field_near_Chandigarh.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "UnpetitproleX"
+  },
+  "chickpea": {
+    "file": "File:CSIRO ScienceImage 3223 Chickpeas in glasshouse.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_3223_Chickpeas_in_glasshouse.jpg",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "artist": "Carl Davies, CSIRO"
+  },
+  "lentil": {
+    "file": "File:3_types_of_lentil.png",
+    "page": "https://commons.wikimedia.org/wiki/File:3_types_of_lentil.png",
+    "license": "CC BY-SA 2.5",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.5",
+    "artist": "User:Justinc"
+  },
+  "peas": {
+    "file": "File:Doperwt_rijserwt_peulen_Pisum_sativum.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Doperwt_rijserwt_peulen_Pisum_sativum.jpg",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "artist": "Rasbak"
+  },
+  "potato": {
+    "file": "File:Patates.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Patates.jpg",
+    "license": "Public domain",
+    "license_url": null,
+    "artist": "Scott Bauer, USDA ARS"
+  },
+  "tomato": {
+    "file": "File:Tomato_je.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Tomato_je.jpg",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "artist": "Softeis"
+  },
+  "brinjal": {
+    "file": "File:Solanum_melongena_24_08_2012_(1).JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Solanum_melongena_24_08_2012_(1).JPG",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "artist": "Joydeep"
+  },
+  "chilli": {
+    "file": "File:Madame_Jeanette_and_other_chillies.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Madame_Jeanette_and_other_chillies.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Takeaway"
+  },
+  "okra": {
+    "file": "File:Hong_Kong_Okra_Aug_25_2012.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Okra_Aug_25_2012.JPG",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "artist": "Earth100"
+  },
+  "cauliflower": {
+    "file": "File:Chou-fleur_02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chou-fleur_02.jpg",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "artist": "Coyau"
+  },
+  "onion": {
+    "file": "File:Mixed_onions.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Mixed_onions.jpg",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "artist": "Colin"
+  },
+  "garlic": {
+    "file": "File:Allium_sativum_Woodwill_1793.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Allium_sativum_Woodwill_1793.jpg",
+    "license": "Public domain",
+    "license_url": null,
+    "artist": "Unknown"
+  },
+  "carrot": {
+    "file": "File:Vegetable-Carrot-Bundle-wStalks.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Vegetable-Carrot-Bundle-wStalks.jpg",
+    "license": "Public domain",
+    "license_url": null,
+    "artist": "Evan-Amos"
+  },
+  "radish": {
+    "file": "File:Radish_3371103037_4ab07db0bf_o.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Radish_3371103037_4ab07db0bf_o.jpg",
+    "license": "Public domain",
+    "license_url": null,
+    "artist": "Self, en:User:Jengod"
+  },
+  "spinach": {
+    "file": "File:Spinacia_oleracea_Spinazie_bloeiend.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Spinacia_oleracea_Spinazie_bloeiend.jpg",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "artist": "Rasbak"
+  },
+  "coriander": {
+    "file": "File:Coriandrum_sativum_-_Köhler–s_Medizinal-Pflanzen-193.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Coriandrum_sativum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-193.jpg",
+    "license": "Public domain",
+    "license_url": null,
+    "artist": "Franz Eugen Köhler, Köhler's Medizinal-Pflanzen"
+  },
+  "maize": {
+    "file": "File:A winter crop of maize near Sei dam in Kotra tehsil, Udaipur district, Rajasthan, in May 2019.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:A_winter_crop_of_maize_near_Sei_dam_in_Kotra_tehsil,_Udaipur_district,_Rajasthan,_in_May_2019.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Deccantrap"
+  },
+  "rice_boro": {
+    "file": "File:20201102.Hengnan.Hybrid_rice_Sanyou-1.6.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:20201102.Hengnan.Hybrid_rice_Sanyou-1.6.jpg",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "artist": "China News Service"
+  },
+  "cotton": {
+    "file": "File:CottonPlant.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:CottonPlant.JPG",
+    "license": "Public domain",
+    "license_url": null,
+    "artist": "Unknown"
+  },
+  "strawberry": {
+    "file": "File:Garden_strawberry_(Fragaria_×_ananassa)_single2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Garden_strawberry_(Fragaria_%C3%97_ananassa)_single2.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Ivar Leidus"
+  },
+  "mango": {
+    "file": "File:Mangos_-_single_and_halved.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Mangos_-_single_and_halved.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Ivar Leidus"
+  },
+  "banana": {
+    "file": "File:Bananavarieties.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bananavarieties.jpg",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "artist": "TimothyPilgrim"
+  },
+  "guava": {
+    "file": "File:Guava_pink_fruit.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Guava_pink_fruit.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Ivar Leidus"
+  },
+  "citrus": {
+    "file": "File:Harvest_Kinnow.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Harvest_Kinnow.jpg",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "artist": "SirSadiq at en.wikipedia"
+  },
+  "grapes": {
+    "file": "File:Grapes,_Rostov-on-Don,_Russia.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Grapes,_Rostov-on-Don,_Russia.jpg",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "artist": "Vyacheslav Argenberg"
+  },
+  "pomegranate": {
+    "file": "File:Cracked pomegranate on a tree.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cracked_pomegranate_on_a_tree.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "DGtal"
+  },
+  "tea": {
+    "file": "File:Darjeeling, India, Tea plantations on hills.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Darjeeling,_India,_Tea_plantations_on_hills.jpg",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "artist": "Vyacheslav Argenberg"
+  },
+  "coffee": {
+    "file": "File:Coffee_Flowers.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Coffee_Flowers.JPG",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "artist": "Marcelo Corrêa"
+  },
+  "saffron": {
+    "file": "File:Saffron_-_premium_spice.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Saffron_-_premium_spice.jpg",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "artist": "Shaharbano"
+  }
+}
