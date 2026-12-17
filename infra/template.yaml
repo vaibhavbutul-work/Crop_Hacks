@@ -8,6 +8,19 @@ Parameters:
     Default: ""
     Description: Bedrock model id used by the Strands agent (empty disables AI helpers)
 
+  NotifyChannels:
+    Type: String
+    Default: ""
+    Description: Channels the nightly job sends automatically, e.g. "sms" or "sms,whatsapp" (empty = outbox only)
+  SmsSenderId:
+    Type: String
+    Default: ""
+    Description: DLT-registered SMS sender ID (required by TRAI for SMS to Indian numbers)
+  WhatsAppPhoneNumberId:
+    Type: String
+    Default: ""
+    Description: AWS End User Messaging Social origination phone number id (empty disables WhatsApp)
+
 Conditions:
   HasBedrock: !Not [!Equals [!Ref BedrockModelId, ""]]
 
@@ -23,6 +36,10 @@ Globals:
         BEDROCK_MODEL_ID: !Ref BedrockModelId
         POWERTOOLS_SERVICE_NAME: paala
         TABLE_NAME: !Ref PaalaTable
+        BUCKET_NAME: !Ref PhotoBucket
+        NOTIFY_CHANNELS: !Ref NotifyChannels
+        SMS_SENDER_ID: !Ref SmsSenderId
+        WHATSAPP_PHONE_NUMBER_ID: !Ref WhatsAppPhoneNumberId
 
 Resources:
   HttpApi:
@@ -47,6 +64,19 @@ Resources:
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
 
+  # Damage photos (Nuksaan ka Saboot). Private; served only through the API.
+  PhotoBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+
   ApiFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -56,6 +86,12 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref PaalaTable
+        - S3CrudPolicy:
+            BucketName: !Ref PhotoBucket
+        - Statement:
+            - Effect: Allow
+              Action: [sns:Publish, social-messaging:SendWhatsAppMessage]
+              Resource: "*"
         - !If
           - HasBedrock
           - Statement:
@@ -70,6 +106,28 @@ Resources:
             ApiId: !Ref HttpApi
             Path: /{proxy+}
             Method: ANY
+
+  # 6 PM IST every evening: check every village group and message farmers who must act tonight.
+  NightlyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: paala.notify.nightly
+      Description: Nightly frost check and SMS / WhatsApp alerts for all village groups
+      Timeout: 300
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PaalaTable
+        - Statement:
+            - Effect: Allow
+              Action: [sns:Publish, social-messaging:SendWhatsAppMessage]
+              Resource: "*"
+      Events:
+        Evening:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(0 18 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
 
 Outputs:
   ApiUrl:

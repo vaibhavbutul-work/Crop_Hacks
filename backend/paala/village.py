@@ -16,6 +16,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 
 from . import advisor, crops, frost, messages, weather
+from .blobs import get_blobs
 from .store import get_store, new_code
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -94,6 +95,7 @@ def create_group(body: dict) -> dict:
         "lat": lat, "lon": lon, "lang": _lang(body), "created_at": now_ist().isoformat(timespec="seconds"),
     }
     store.put(item)
+    store.put({"pk": "GROUPS", "sk": f"GROUP#{code}", "kind": "group_index", "code": code})  # for the nightly job
     return {**_public(item), "farmers": []}
 
 
@@ -112,32 +114,77 @@ def get_group(code: str) -> dict:
     return {**_public(meta), "farmers": farmers}
 
 
+def normalise_phone(value) -> str | None:
+    """Indian mobile number as +91XXXXXXXXXX, or None when empty. Accepts spaces, dashes, 0 / 91 / +91 prefixes."""
+    digits = re.sub(r"\D", "", str(value or ""))
+    if not digits:
+        return None
+    if len(digits) == 12 and digits.startswith("91"):
+        digits = digits[2:]
+    elif len(digits) == 11 and digits.startswith("0"):
+        digits = digits[1:]
+    if len(digits) != 10 or digits[0] not in "6789":
+        raise Invalid("phone must be a 10-digit Indian mobile number")
+    return f"+91{digits}"
+
+
+def _farmer_fields(body: dict, group: dict, current: dict | None = None) -> dict:
+    """Validated farmer fields. With `current`, only keys present in `body` change (edit)."""
+    cur = current or {}
+    has = (lambda k: k in body) if current else (lambda k: True)
+    out = {}
+    if has("name"):
+        out["name"] = _text(body, "name")
+    if has("crop"):
+        out["crop"] = _crop_id(body)
+    if has("sown_days"):
+        sown = body.get("sown_days")
+        try:
+            out["sown_days"] = None if sown in (None, "") else max(0, min(400, int(sown)))
+        except (TypeError, ValueError) as e:
+            raise Invalid("sown_days must be a number") from e
+        # Editing the stage resets the reference date, so "60 days" means 60 days as of today.
+        out["registered_on"] = now_ist().date().isoformat()
+    if has("pump"):
+        pump = body.get("pump") or cur.get("pump") or "electric"
+        if pump not in PUMPS:
+            raise Invalid("unknown pump type")
+        out["pump"] = pump
+    if has("area_acres"):
+        try:
+            out["area_acres"] = max(0.1, min(100.0, float(body.get("area_acres") or 1.0)))
+        except (TypeError, ValueError) as e:
+            raise Invalid("area_acres must be a number") from e
+    if has("lang"):
+        out["lang"] = _lang({"lang": body.get("lang") or group["lang"]})
+    if has("phone"):
+        out["phone"] = normalise_phone(body.get("phone"))
+    return out
+
+
 def add_farmer(code: str, body: dict) -> dict:
     group = get_group(code)
     if len(group["farmers"]) >= MAX_FARMERS:
         raise Invalid(f"a group can have at most {MAX_FARMERS} farmers")
-    sown = body.get("sown_days")
-    try:
-        sown_days = None if sown in (None, "") else max(0, min(400, int(sown)))
-    except (TypeError, ValueError) as e:
-        raise Invalid("sown_days must be a number") from e
-    pump = body.get("pump") or "electric"
-    if pump not in PUMPS:
-        raise Invalid("unknown pump type")
-    try:
-        area = max(0.1, min(100.0, float(body.get("area_acres") or 1.0)))
-    except (TypeError, ValueError) as e:
-        raise Invalid("area_acres must be a number") from e
     fid = new_code(5)
     item = {
         "pk": f"GROUP#{group['code']}", "sk": f"FARMER#{fid}", "kind": "farmer", "id": fid,
-        "name": _text(body, "name"), "crop": _crop_id(body), "sown_days": sown_days,
-        "registered_on": now_ist().date().isoformat(), "pump": pump, "area_acres": area,
-        "lang": _lang({"lang": body.get("lang") or group["lang"]}),
-        "phone": _text(body, "phone", 15, required=False) or None,  # for SMS alerts later (Amazon SNS)
+        **_farmer_fields(body, group),
         "created_at": now_ist().isoformat(timespec="seconds"),
     }
     get_store().put(item)
+    return _public(item)
+
+
+def update_farmer(code: str, fid: str, body: dict) -> dict:
+    group = get_group(code)
+    store = get_store()
+    item = store.get(f"GROUP#{group['code']}", f"FARMER#{fid}")
+    if not item:
+        raise NotFound("no farmer with this id in the group")
+    item.update(_farmer_fields(body, group, current=item))
+    item["updated_at"] = now_ist().isoformat(timespec="seconds")
+    store.put(item)
     return _public(item)
 
 
@@ -348,7 +395,69 @@ def get_damage(rid: str) -> dict:
     out["labels"] = {k: pack["ui"].get(k) for k in REPORT_KEYS}
     out["labels_en"] = {k: messages.lang_pack("en")["ui"].get(k) for k in REPORT_KEYS}
     out["rtl"] = pack["rtl"]
+    out["photos"] = [{**ph, "url": f"/damage/{rid}/photos/{ph['id']}"} for ph in item.get("photos", [])]
     return out
+
+
+MAX_PHOTOS = 6
+MAX_PHOTO_BYTES = 3 * 1024 * 1024
+IMAGE_TYPES = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG": "image/png", b"RIFF": "image/webp"}
+
+
+def add_damage_photo(rid: str, body: dict) -> dict:
+    """Attach a photo of the damaged crop. The farmer's own picture is the strongest proof."""
+    import base64
+    import binascii
+
+    store = get_store()
+    item = store.get(f"DAMAGE#{rid}", "META")
+    if not item:
+        raise NotFound("no damage record with this number")
+    photos = item.setdefault("photos", [])
+    if len(photos) >= MAX_PHOTOS:
+        raise Invalid(f"at most {MAX_PHOTOS} photos per record")
+    raw = str(body.get("image") or "")
+    if raw.startswith("data:"):
+        raw = raw.split(",", 1)[-1]
+    try:
+        data = base64.b64decode(raw, validate=True)
+    except (binascii.Error, ValueError) as e:
+        raise Invalid("image must be base64") from e
+    if not data:
+        raise Invalid("image is required")
+    if len(data) > MAX_PHOTO_BYTES:
+        raise Invalid("photo is too large (max 3 MB)")
+    ctype = next((t for magic, t in IMAGE_TYPES.items() if data.startswith(magic)), None)
+    if not ctype or (ctype == "image/webp" and data[8:12] != b"WEBP"):
+        raise Invalid("photo must be JPEG, PNG or WebP")
+    pid = new_code(6)
+    get_blobs().put(f"damage/{rid}/{pid}", data, ctype)
+
+    def num(key, lo, hi):
+        try:
+            v = float(body[key])
+            return round(v, 5) if lo <= v <= hi else None
+        except (KeyError, TypeError, ValueError):
+            return None
+
+    taken = str(body.get("taken_at") or "")[:25] or None
+    photos.append({
+        "id": pid, "content_type": ctype, "bytes": len(data),
+        "uploaded_at": now_ist().isoformat(timespec="seconds"), "taken_at": taken,
+        "lat": num("lat", 6, 37.5), "lon": num("lon", 68, 97.5),
+    })
+    store.put(item)
+    return get_damage(rid)
+
+
+def damage_photo(rid: str, pid: str) -> tuple[bytes, str]:
+    item = get_store().get(f"DAMAGE#{rid}", "META")
+    if not item or not any(p["id"] == pid for p in item.get("photos", [])):
+        raise NotFound("no such photo")
+    got = get_blobs().get(f"damage/{rid}/{pid}")
+    if not got:
+        raise NotFound("no such photo")
+    return got
 
 
 REPORT_KEYS = ("report_title", "name", "village", "crop", "area_acres", "damage", "night", "min_temp", "hours_below",

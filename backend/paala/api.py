@@ -18,8 +18,10 @@ Routes
   POST   /groups                     {village, volunteer, lat, lon, lang}
   GET    /groups/{code}
   POST   /groups/{code}/farmers      {name, crop, sown_days?, pump?, area_acres?, lang?, phone?}
+  POST   /groups/{code}/farmers/{id}   edit (only the fields sent)
   DELETE /groups/{code}/farmers/{id}
   POST   /groups/{code}/check        {date?, correction_c?}   one weather fetch, advice for every farmer
+  POST   /groups/{code}/notify       same + {only_at_risk?}   send SMS / WhatsApp (or outbox + tap-to-send links)
 
   Saanjha Dhuaan (shared smoke night)
   POST /smoke                {village, organiser, lat, lon, night_of?, start_time?, group_code?}
@@ -30,14 +32,17 @@ Routes
   Nuksaan ka Saboot (damage record)
   POST /damage               {name, village, lat, lon, crop, area_acres, damage_pct, night_of, sown_days?, notes?, lang}
   GET  /damage/{id}
+  POST /damage/{id}/photos        {image: base64 JPEG/PNG/WebP, taken_at?, lat?, lon?}
+  GET  /damage/{id}/photos/{pid}  the photo itself
 """
 from __future__ import annotations
 
+import base64
 import json
 import re
 from datetime import date, datetime, timedelta, timezone
 
-from . import advisor, card, crops, messages, region, village, weather
+from . import advisor, card, crops, messages, notify, region, village, weather
 
 IST = timezone(timedelta(hours=5, minutes=30))
 CORS = {
@@ -176,13 +181,17 @@ ROUTES = [
     ("GET", rf"/groups/{CODE}", "group_get"),
     ("POST", rf"/groups/{CODE}/farmers", "farmer_add"),
     ("DELETE", rf"/groups/{CODE}/farmers/{CODE}", "farmer_remove"),
+    ("POST", rf"/groups/{CODE}/farmers/{CODE}", "farmer_update"),
     ("POST", rf"/groups/{CODE}/check", "group_check"),
+    ("POST", rf"/groups/{CODE}/notify", "group_notify"),
     ("POST", r"/smoke", "smoke_create"),
     ("GET", rf"/smoke/{CODE}", "smoke_get"),
     ("POST", rf"/smoke/{CODE}/join", "smoke_join"),
     ("POST", rf"/smoke/{CODE}/time", "smoke_time"),
     ("POST", r"/damage", "damage_create"),
     ("GET", r"/damage/(PP-\d{8}-[A-Z0-9]{4})", "damage_get"),
+    ("POST", r"/damage/(PP-\d{8}-[A-Z0-9]{4})/photos", "photo_add"),
+    ("GET", rf"/damage/(PP-\d{{8}}-[A-Z0-9]{{4}})/photos/{CODE}", "photo_get"),
 ]
 
 
@@ -206,17 +215,22 @@ def _village_routes(method: str, path: str, event: dict) -> dict | None:
             return _resp(200, village.get_group(args[0]))
         if name == "farmer_add":
             return _resp(201, village.add_farmer(args[0], body))
+        if name == "farmer_update":
+            return _resp(200, village.update_farmer(*args, body))
         if name == "farmer_remove":
             village.remove_farmer(*args)
             return _resp(200, {"ok": True})
-        if name == "group_check":
+        if name in ("group_check", "group_notify"):
             night_of = None
             if body.get("date"):
                 try:
                     night_of = date.fromisoformat(body["date"])
                 except ValueError as e:
                     raise BadRequest("date must be YYYY-MM-DD") from e
-            return _resp(200, village.check_group(args[0], night_of, float(body.get("correction_c") or 0.0)))
+            corr = float(body.get("correction_c") or 0.0)
+            if name == "group_notify":
+                return _resp(200, notify.notify_group(args[0], night_of, corr, bool(body.get("only_at_risk", True))))
+            return _resp(200, village.check_group(args[0], night_of, corr))
         if name == "smoke_create":
             return _resp(201, village.create_smoke(body))
         if name == "smoke_get":
@@ -230,4 +244,12 @@ def _village_routes(method: str, path: str, event: dict) -> dict | None:
             return _resp(201, village.create_damage(body))
         if name == "damage_get":
             return _resp(200, village.get_damage(args[0]))
+        if name == "photo_add":
+            return _resp(201, village.add_damage_photo(args[0], body))
+        if name == "photo_get":
+            data, ctype = village.damage_photo(*args)
+            return {
+                "statusCode": 200, "isBase64Encoded": True, "body": base64.b64encode(data).decode("ascii"),
+                "headers": {"content-type": ctype, "cache-control": "private, max-age=86400", **CORS},
+            }
     return None

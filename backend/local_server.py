@@ -21,7 +21,12 @@ class Handler(BaseHTTPRequestHandler):
             "body": self.rfile.read(length).decode("utf-8") if length else None,
         }
         result = lambda_handler(event)
-        body = result["body"].encode("utf-8")
+        if result.get("isBase64Encoded"):
+            import base64
+
+            body = base64.b64decode(result["body"])
+        else:
+            body = result["body"].encode("utf-8")
         self.send_response(result["statusCode"])
         for k, v in result["headers"].items():
             self.send_header(k, v)

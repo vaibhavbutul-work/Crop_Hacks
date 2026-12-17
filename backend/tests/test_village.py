@@ -128,3 +128,106 @@ def test_picture_card_svg():
     c, out = call("POST", "/card", {"advisory": calm, "message": messages.render(calm, "ta"), "crop_name": "x", "place": "<b>"})
     assert c == 200 and "&lt;b&gt;" in out["svg"] and "#2F6B40" in out["svg"]
     assert call("POST", "/card", {"advisory": {}})[0] == 400
+
+
+# ---------------------------------------------------------------- edit, phones, messaging, photos
+
+def _group_with(*farmers):
+    _, g = call("POST", "/groups", {"village": "Palsana", "volunteer": "Sunita", **SIKAR, "lang": "hi"})
+    ids = [call("POST", f"/groups/{g['code']}/farmers", f)[1]["id"] for f in farmers]
+    return g["code"], ids
+
+
+def test_edit_farmer_changes_only_sent_fields():
+    code, (fid,) = _group_with({"name": "Ramesh", "crop": "wheat", "sown_days": 30, "phone": "98290 12345"})
+    c, f = call("POST", f"/groups/{code}/farmers/{fid}", {"crop": "sarson", "sown_days": 75})
+    assert c == 200 and f["crop"] == "mustard" and f["sown_days"] == 75
+    assert f["name"] == "Ramesh" and f["phone"] == "+919829012345" and f["updated_at"]
+    assert call("POST", f"/groups/{code}/farmers/{fid}", {"phone": "12345"})[0] == 400
+    assert call("POST", f"/groups/{code}/farmers/NOPE2", {"crop": "wheat"})[0] == 404
+
+
+def test_phone_normalisation():
+    assert village.normalise_phone("+91 98290-12345") == "+919829012345"
+    assert village.normalise_phone("09829012345") == "+919829012345"
+    assert village.normalise_phone("") is None
+    with pytest.raises(village.Invalid):
+        village.normalise_phone("5829012345")  # Indian mobiles start 6-9
+
+
+def test_notify_without_providers_writes_outbox_and_links():
+    from paala import notify
+
+    code, _ = _group_with({"name": "Ramesh", "crop": "mustard", "phone": "9829012345"}, {"name": "Geeta", "crop": "potato"})
+    c, r = call("POST", f"/groups/{code}/notify", {})
+    assert c == 200 and r["automatic"] == []
+    ramesh = next(m for m in r["messages"] if m["name"] == "Ramesh")
+    assert ramesh["phone"] == "+91•••••2345" and ramesh["links"]["whatsapp"].startswith("https://wa.me/919829012345?text=")
+    assert ramesh["links"]["sms"].startswith("sms:+919829012345?body=")
+    assert "Geeta" in r["without_phone"]
+    outbox = [m for m in store.get_store().query(f"GROUP#{code}", "MSG#") if m["channel"] == "outbox"]
+    assert {m["status"] for m in outbox} == {"not_sent"} and len(outbox) == 2
+    assert notify.providers() == []
+
+
+def test_notify_sends_once_per_night_with_a_provider():
+    from paala import notify
+
+    sent = []
+
+    class Fake:
+        channel = "sms"
+
+        def send(self, phone, text, lang):
+            sent.append((phone, lang))
+            return {"status": "sent", "provider": "fake", "id": "1"}
+
+    code, _ = _group_with({"name": "Ramesh", "crop": "mustard", "phone": "9829012345", "lang": "pa"})
+    r1 = notify.notify_group(code, send=[Fake()])
+    r2 = notify.notify_group(code, send=[Fake()])
+    assert sent == [("+919829012345", "pa")]
+    assert r1["messages"][0]["deliveries"][0]["status"] == "sent"
+    assert r2["messages"][0]["deliveries"][0]["status"] == "already_sent"
+
+
+def test_nightly_job_visits_every_group():
+    from paala import notify
+
+    _group_with({"name": "A", "crop": "mustard"})
+    _group_with({"name": "B", "crop": "wheat"})
+    assert notify.nightly() == {"groups": 2}
+
+
+JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
+
+
+def test_damage_photos(tmp_path):
+    import base64
+
+    from paala import blobs
+
+    blobs.set_blobs(blobs.LocalBlobs(tmp_path / "blobs"))
+    try:
+        night = (village.tonight() - timedelta(days=10)).isoformat()
+        _, rec = call("POST", "/damage", {"name": "R", "village": "P", **SIKAR, "crop": "mustard", "area_acres": 1,
+                                          "damage_pct": 30, "night_of": night, "lang": "hi"})
+        img = "data:image/jpeg;base64," + base64.b64encode(JPEG).decode()
+        c, rec2 = call("POST", f"/damage/{rec['id']}/photos", {"image": img, "lat": 27.6, "lon": 75.1, "taken_at": "2026-12-16T07:10"})
+        assert c == 201 and len(rec2["photos"]) == 1
+        ph = rec2["photos"][0]
+        assert ph["content_type"] == "image/jpeg" and ph["lat"] == 27.6 and ph["url"].endswith(ph["id"])
+        res = api.lambda_handler({"rawPath": ph["url"], "requestContext": {"http": {"method": "GET"}}})
+        assert res["isBase64Encoded"] and base64.b64decode(res["body"]) == JPEG and res["headers"]["content-type"] == "image/jpeg"
+        assert call("POST", f"/damage/{rec['id']}/photos", {"image": base64.b64encode(b"hello").decode()})[0] == 400
+        assert call("POST", f"/damage/{rec['id']}/photos", {"image": "not base64!"})[0] == 400
+        assert call("GET", f"/damage/{rec['id']}/photos/ZZZZZZ")[0] == 404
+    finally:
+        blobs.set_blobs(None)
+
+
+def test_local_blobs_refuse_path_escape(tmp_path):
+    from paala import blobs
+
+    b = blobs.LocalBlobs(tmp_path / "b")
+    with pytest.raises(ValueError):
+        b.put("../../evil", b"x", "text/plain")
