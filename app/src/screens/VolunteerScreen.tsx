@@ -1,7 +1,7 @@
 // Paala Mitra: one volunteer registers farmers who have no smartphone and checks tonight for all of them.
 import * as Speech from "expo-speech";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import {
   addFarmer, checkGroup, createGroup, getGroup, getRegion, notifyGroup, removeFarmer, updateFarmer,
@@ -337,6 +337,7 @@ function AddFarmer({ lang, languages, crops, group, initial, onAdded, onClose }:
         <Input value={phone} onChangeText={(t) => setPhone(t.replace(/[^\d ]/g, ""))} placeholder={`${ui.phone} (98290 12345)`}
           keyboardType="phone-pad" maxLength={12} style={{ flex: 1 }} />
       </View>
+      <Text style={s.phoneHint}>Used for the frost message. Until automatic sending is switched on, you send it from your WhatsApp with one tap.</Text>
       <Text style={s.small}>{ui.crop}</Text>
       <View style={s.row}>
         {choices.map((c) => <Chip key={c.id} label={c.name} active={crop === c.id} onPress={() => setCrop(c.id)} />)}
@@ -438,9 +439,22 @@ const STATUS_TEXT: Record<string, string> = {
   sent: "Sent automatically", already_sent: "Already sent tonight", failed: "Sending failed",
 };
 
+const onComputer = () =>
+  Platform.OS === "web" && typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches !== true;
+
 function SendResults({ lang, sent }: { lang: Lang; sent: NotifyResult }) {
   const ui = lang.ui;
   const auto = sent.automatic.length > 0;
+  const computer = onComputer();
+  const [copied, setCopied] = useState<string | null>(null);
+  const copy = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(id);
+    } catch {
+      setCopied(null);
+    }
+  };
   return (
     <View style={{ gap: 10 }}>
       <View style={[s.sendNote, { backgroundColor: auto ? colors.safeSoft : colors.cautionSoft }]}>
@@ -448,7 +462,7 @@ function SendResults({ lang, sent }: { lang: Lang; sent: NotifyResult }) {
         <Text style={s.sendNoteText}>
           {auto
             ? `Sent automatically by ${sent.automatic.join(" and ").toUpperCase()} to every farmer with a number.`
-            : "Automatic SMS and WhatsApp start once the AWS account is active. For now, tap WhatsApp or SMS for each farmer: the message is already typed, you only press send."}
+            : `Not sent yet. Messages are not sent by themselves until automatic sending is switched on (Amazon SNS / WhatsApp on AWS). For now: tap "Open WhatsApp" next to each farmer. WhatsApp${computer ? " Web" : ""} opens with that farmer's message already typed; press Send there.${computer ? " SMS works only from a phone: open this page on your phone to use it." : ""}`}
         </Text>
       </View>
       {sent.messages.map((m) => {
@@ -464,16 +478,24 @@ function SendResults({ lang, sent }: { lang: Lang; sent: NotifyResult }) {
               </Text>
             </View>
             {m.links && (
-              <>
+              <View style={s.chanRow}>
                 <Pressable onPress={() => Linking.openURL(m.links!.whatsapp)} accessibilityRole="link" accessibilityLabel={`WhatsApp ${m.name}`} style={[s.chan, { backgroundColor: "#1F7A4D" }]}>
                   <Icon name="whatsapp" size={18} color="#fff" />
-                  <Text style={s.chanText}>WhatsApp</Text>
+                  <Text style={s.chanText}>Open WhatsApp</Text>
                 </Pressable>
-                <Pressable onPress={() => Linking.openURL(m.links!.sms)} accessibilityRole="link" accessibilityLabel={`SMS ${m.name}`} style={[s.chan, { backgroundColor: colors.night }]}>
-                  <Icon name="message-text-outline" size={18} color="#fff" />
-                  <Text style={s.chanText}>SMS</Text>
-                </Pressable>
-              </>
+                {!computer && (
+                  <Pressable onPress={() => Linking.openURL(m.links!.sms)} accessibilityRole="link" accessibilityLabel={`SMS ${m.name}`} style={[s.chan, { backgroundColor: colors.night }]}>
+                    <Icon name="message-text-outline" size={18} color="#fff" />
+                    <Text style={s.chanText}>SMS</Text>
+                  </Pressable>
+                )}
+                {Platform.OS === "web" && (
+                  <Pressable onPress={() => copy(m.farmer_id, m.text)} accessibilityRole="button" accessibilityLabel={`Copy message for ${m.name}`} style={[s.chan, s.chanGhost]}>
+                    <Icon name={copied === m.farmer_id ? "check" : "content-copy"} size={18} color={colors.primary} />
+                    <Text style={[s.chanText, { color: colors.primary }]}>{copied === m.farmer_id ? "Copied" : "Copy"}</Text>
+                  </Pressable>
+                )}
+              </View>
             )}
           </View>
         );
@@ -559,5 +581,8 @@ const s = StyleSheet.create({
   dotSmall: { width: 10, height: 10, borderRadius: 5 },
   chan: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: radius.sm },
   chanText: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  chanRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  chanGhost: { backgroundColor: "transparent", borderWidth: 1, borderColor: colors.primary },
+  phoneHint: { fontSize: 12, color: colors.muted },
   leaveText: { color: colors.muted, textDecorationLine: "underline", fontSize: 14 },
 });

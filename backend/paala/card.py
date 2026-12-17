@@ -17,7 +17,7 @@ from xml.sax.saxutils import escape
 
 from . import messages
 
-W, H = 600, 880
+W = 600  # height depends on the number of rows
 INK, MUTED, PAPER, LINE = "#1F2621", "#6A6F68", "#F4F1EA", "#E2DCCF"
 RISK = {
     "red": ("#A3311F", "#F6E7E3"),
@@ -159,7 +159,14 @@ def render_svg(advisory: dict, message: dict, crop_name: str, place: str, farmer
         rows.insert(0, (_icon_alarm, _dt(advisory["wake_at"]), None, msg["wake"]))
         rows.sort(key=lambda r: (r[1] is None, r[1] or datetime.max))
     if not rows:
-        rows.append((_icon_sleep, None, None, ""))
+        # Safe night: the moon, and a clock at the coldest hour with how cold it gets.
+        coldest = _dt(advisory.get("coldest_at"))
+        cap = f"{advisory['min_leaf_c']}°C" if advisory.get("min_leaf_c") is not None else ""
+        rows.append((_icon_sleep, coldest, None, cap))
+
+    rows = rows[:4]
+    row_h = 150
+    H = 336 + row_h * len(rows) + 58  # card grows with the number of jobs: no empty space
 
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
              f'<rect width="{W}" height="{H}" fill="{PAPER}"/>',
@@ -175,8 +182,7 @@ def render_svg(advisory: dict, message: dict, crop_name: str, place: str, farmer
     parts.append(_t(tx, 292, f"{place} · {night_label}".strip(" ·"), 17, 400, MUTED))
 
     y = 336
-    row_h = min(150, (H - y - 70) // max(1, len(rows)))
-    for icon, start, end, caption in rows[:4]:
+    for icon, start, end, caption in rows:
         parts.append(f'<rect x="16" y="{y}" width="{W - 32}" height="{row_h - 12}" rx="18" fill="#FFFFFF" stroke="{LINE}" stroke-width="2"/>')
         scale = min(1.0, (row_h - 28) / 100)
         parts.append(f'<g transform="translate(34,{y + 8}) scale({scale:.2f})">{icon(0, 0)}</g>')

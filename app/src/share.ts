@@ -24,27 +24,39 @@ async function svgToPngBlob(svg: string, width = 1080): Promise<Blob> {
   }
 }
 
-export async function shareCard(svg: string, filename: string, text: string): Promise<"shared" | "downloaded" | "text"> {
+/** Web only: make the PNG ahead of time so the share button reacts instantly (browsers allow sharing only right after a tap). */
+export function prepareCardPng(svg: string): Promise<Blob> | null {
+  return Platform.OS === "web" ? svgToPngBlob(svg) : null;
+}
+
+const isPhone = () =>
+  Platform.OS === "web" && typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;
+
+export async function shareCard(svg: string, filename: string, text: string, png?: Promise<Blob> | null): Promise<"shared" | "downloaded" | "text"> {
   if (Platform.OS !== "web") {
     await Share.share({ message: text });
     return "text";
   }
-  const blob = await svgToPngBlob(svg);
+  const blob = await (png ?? svgToPngBlob(svg));
   const file = new File([blob], `${filename}.png`, { type: "image/png" });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  if (nav.canShare?.({ files: [file] })) {
+  // Phones: the share sheet (WhatsApp etc.). Computers: save the picture, which is what people expect there.
+  if (isPhone() && nav.canShare?.({ files: [file] })) {
     try {
       await nav.share({ files: [file], text });
       return "shared";
-    } catch {
-      /* cancelled: fall through to download */
+    } catch (e) {
+      if ((e as Error)?.name === "AbortError") return "shared"; // the person closed the sheet
+      /* not allowed: fall through to download */
     }
   }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `${filename}.png`;
+  document.body.appendChild(a);
   a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   return "downloaded";
 }
 

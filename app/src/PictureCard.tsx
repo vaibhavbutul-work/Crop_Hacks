@@ -1,10 +1,10 @@
 // Shows the server-drawn picture card and lets the farmer (or volunteer) share or save it.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { getCardSvg, type Advisory, type Lang, type Message } from "./api";
-import { shareCard } from "./share";
+import { prepareCardPng, shareCard } from "./share";
 import { colors, radius } from "./theme";
 import { Icon } from "./ui";
 
@@ -24,16 +24,24 @@ export default function PictureCard({ lang, advisory, message, cropName, place, 
     return () => { alive = false; };
   }, [advisory, message, cropName, place, farmer]);
 
-  // Card is 600 x 880; fit it to the screen with room for the buttons.
-  const cardW = Math.min(width - 32, 480, ((height - 150) * 600) / 880);
-  const cardH = (cardW * 880) / 600;
+  const png = useMemo(() => {
+    if (!svg) return null;
+    const p = prepareCardPng(svg);
+    p?.catch(() => {});
+    return p;
+  }, [svg]);
+
+  // Card is 600 wide; its height depends on how many jobs it shows. Fit it to the screen with room for the buttons.
+  const vbH = Number(svg?.match(/viewBox="0 0 600 (\d+)"/)?.[1] ?? 880);
+  const cardW = Math.min(width - 32, 480, ((height - 150) * 600) / vbH);
+  const cardH = (cardW * vbH) / 600;
 
   async function onShare() {
     if (!svg) return;
     setStatus(null);
     try {
-      const how = await shareCard(svg, `paala-${advisory.night_of}-${(farmer || cropName).replace(/\s+/g, "-")}`, message.text);
-      setStatus(how === "downloaded" ? "Saved as an image" : null);
+      const how = await shareCard(svg, `paala-${advisory.night_of}-${(farmer || cropName).replace(/\s+/g, "-")}`, message.text, png);
+      setStatus(how === "downloaded" ? "Saved to your Downloads folder as a picture" : null);
     } catch (e) {
       setStatus(String((e as Error)?.message ?? e));
     }
