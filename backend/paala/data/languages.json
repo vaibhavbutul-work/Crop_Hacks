@@ -5,8 +5,17 @@
   },
   "languages": {
     "hi": {
-      "native": "हिन्दी", "english": "Hindi", "rtl": false, "polly_voice": "Kajal", "transcribe": "hi-IN",
-      "time_format": "{period} {h}:{mm}", "periods": {"evening": "शाम", "night": "रात", "morning": "सुबह"},
+      "native": "हिन्दी",
+      "english": "Hindi",
+      "rtl": false,
+      "polly_voice": "Kajal",
+      "transcribe": "hi-IN",
+      "time_format": "{period} {h}:{mm}",
+      "periods": {
+        "evening": "शाम",
+        "night": "रात",
+        "morning": "सुबह"
+      },
       "msg": {
         "greeting": "नमस्ते {name}।",
         "risk_red": "खतरा! आज रात आपकी {crop} की फसल पर पाला पड़ने की पूरी संभावना है।",
@@ -21,11 +30,43 @@
         "no_frost_region": "आपके इलाके में पाला नहीं पड़ता। कुछ करने की ज़रूरत नहीं है।",
         "reason_clear_calm": "आसमान साफ़ रहेगा और हवा रुकी रहेगी, इसलिए ज़मीन बहुत ठंडी हो जाएगी।"
       },
-      "ui": {"tonight": "आज रात", "listen": "सुनें", "my_field": "मेरा खेत", "crop": "फसल", "sowing_date": "बुवाई की तारीख", "power_hours": "बिजली के घंटे", "yes": "हाँ", "no": "ना", "check": "आज रात की जाँच करें", "replay": "पुरानी पाले की रात दोबारा देखें"}
+      "ui": {
+        "tonight": "आज रात",
+        "listen": "सुनें",
+        "my_field": "मेरा खेत",
+        "crop": "फसल",
+        "sowing_date": "बुवाई की तारीख",
+        "power_hours": "बिजली के घंटे",
+        "yes": "हाँ",
+        "no": "ना",
+        "check": "आज रात की जाँच करें",
+        "replay": "पुरानी पाले की रात दोबारा देखें",
+        "crops_here": "आपके इलाके की फसलें",
+        "all_crops": "सभी फसलें",
+        "search_crops": "फसल खोजें",
+        "use_location": "मेरी जगह",
+        "find_place": "गाँव या शहर खोजें",
+        "pump_electric": "बिजली मोटर",
+        "pump_diesel": "डीज़ल",
+        "pump_solar": "सोलर",
+        "pump_canal": "नहर",
+        "pump_none": "बारिश पर निर्भर",
+        "any_time": "कभी भी",
+        "days_sown": "दिन पहले बोई"
+      }
     },
     "en": {
-      "native": "English", "english": "English", "rtl": false, "polly_voice": "Kajal", "transcribe": "en-IN",
-      "time_format": "{h}:{mm} {period}", "periods": {"evening": "in the evening", "night": "at night", "morning": "in the morning"},
+      "native": "English",
+      "english": "English",
+      "rtl": false,
+      "polly_voice": "Kajal",
+      "transcribe": "en-IN",
+      "time_format": "{h}:{mm} {period}",
+      "periods": {
+        "evening": "in the evening",
+        "night": "at night",
+        "morning": "in the morning"
+      },
       "msg": {
         "greeting": "Namaste {name}.",
         "risk_red": "Danger! Frost is very likely tonight on your {crop}.",
@@ -40,11 +81,43 @@
         "no_frost_region": "Frost does not happen in your area. No action is needed.",
         "reason_clear_calm": "The sky will be clear and the wind still, so the ground will get very cold."
       },
-      "ui": {"tonight": "Tonight", "listen": "Listen", "my_field": "My field", "crop": "Crop", "sowing_date": "Sowing date", "power_hours": "Electricity hours", "yes": "Yes", "no": "No", "check": "Check tonight", "replay": "Replay a past frost night"}
+      "ui": {
+        "tonight": "Tonight",
+        "listen": "Listen",
+        "my_field": "My field",
+        "crop": "Crop",
+        "sowing_date": "Sowing date",
+        "power_hours": "Electricity hours",
+        "yes": "Yes",
+        "no": "No",
+        "check": "Check tonight",
+        "replay": "Replay a past frost night",
+        "crops_here": "Common crops in your area",
+        "all_crops": "All crops",
+        "search_crops": "Search crops",
+        "use_location": "Use my location",
+        "find_place": "Search village or town",
+        "pump_electric": "Electric pump",
+        "pump_diesel": "Diesel",
+        "pump_solar": "Solar",
+        "pump_canal": "Canal",
+        "pump_none": "Rain-fed",
+        "any_time": "Any time",
+        "days_sown": "days since sowing"
+      }
     },
     "bn": {
-      "native": "বাংলা", "english": "Bengali", "rtl": false, "polly_voice": null, "transcribe": null,
-      "time_format": "{period} {h}:{mm}", "periods": {"evening": "সন্ধ্যা", "night": "রাত", "morning": "ভোর"},
+      "native": "বাংলা",
+      "english": "Bengali",
+      "rtl": false,
+      "polly_voice": null,
+      "transcribe": null,
+      "time_format": "{period} {h}:{mm}",
+      "periods": {
+        "evening": "সন্ধ্যা",
+        "night": "রাত",
+        "morning": "ভোর"
+      },
       "msg": {
         "greeting": "নমস্কার {name}।",
         "risk_red": "বিপদ! আজ রাতে আপনার {crop} ফসলে হিম পড়ার জোরালো সম্ভাবনা আছে।",
@@ -59,11 +132,43 @@
         "no_frost_region": "আপনার এলাকায় হিম পড়ে না। কিছু করার দরকার নেই।",
         "reason_clear_calm": "আকাশ পরিষ্কার থাকবে এবং বাতাস থাকবে না, তাই মাটি খুব ঠান্ডা হয়ে যাবে।"
       },
-      "ui": {"tonight": "আজ রাতে", "listen": "শুনুন", "my_field": "আমার জমি", "crop": "ফসল", "sowing_date": "বোনার তারিখ", "power_hours": "বিদ্যুতের সময়", "yes": "হ্যাঁ", "no": "না", "check": "আজ রাত দেখুন", "replay": "পুরনো হিমের রাত আবার দেখুন"}
+      "ui": {
+        "tonight": "আজ রাতে",
+        "listen": "শুনুন",
+        "my_field": "আমার জমি",
+        "crop": "ফসল",
+        "sowing_date": "বোনার তারিখ",
+        "power_hours": "বিদ্যুতের সময়",
+        "yes": "হ্যাঁ",
+        "no": "না",
+        "check": "আজ রাত দেখুন",
+        "replay": "পুরনো হিমের রাত আবার দেখুন",
+        "crops_here": "আপনার এলাকার ফসল",
+        "all_crops": "সব ফসল",
+        "search_crops": "ফসল খুঁজুন",
+        "use_location": "আমার অবস্থান",
+        "find_place": "গ্রাম বা শহর খুঁজুন",
+        "pump_electric": "বিদ্যুৎ পাম্প",
+        "pump_diesel": "ডিজেল",
+        "pump_solar": "সোলার",
+        "pump_canal": "খাল",
+        "pump_none": "বৃষ্টিনির্ভর",
+        "any_time": "যেকোনো সময়",
+        "days_sown": "দিন আগে বোনা"
+      }
     },
     "mr": {
-      "native": "मराठी", "english": "Marathi", "rtl": false, "polly_voice": null, "transcribe": null,
-      "time_format": "{period} {h}:{mm}", "periods": {"evening": "सायंकाळी", "night": "रात्री", "morning": "पहाटे"},
+      "native": "मराठी",
+      "english": "Marathi",
+      "rtl": false,
+      "polly_voice": null,
+      "transcribe": null,
+      "time_format": "{period} {h}:{mm}",
+      "periods": {
+        "evening": "सायंकाळी",
+        "night": "रात्री",
+        "morning": "पहाटे"
+      },
       "msg": {
         "greeting": "नमस्कार {name}.",
         "risk_red": "धोका! आज रात्री तुमच्या {crop} पिकावर हिमदंश होण्याची दाट शक्यता आहे.",
@@ -78,11 +183,43 @@
         "no_frost_region": "तुमच्या भागात हिमदंश होत नाही. काहीही करण्याची गरज नाही.",
         "reason_clear_calm": "आकाश निरभ्र राहील आणि वारा शांत असेल, त्यामुळे जमीन खूप थंड होईल."
       },
-      "ui": {"tonight": "आज रात्री", "listen": "ऐका", "my_field": "माझे शेत", "crop": "पीक", "sowing_date": "पेरणीची तारीख", "power_hours": "विजेचे तास", "yes": "होय", "no": "नाही", "check": "आजची रात्र तपासा", "replay": "जुनी हिमदंशाची रात्र पुन्हा पाहा"}
+      "ui": {
+        "tonight": "आज रात्री",
+        "listen": "ऐका",
+        "my_field": "माझे शेत",
+        "crop": "पीक",
+        "sowing_date": "पेरणीची तारीख",
+        "power_hours": "विजेचे तास",
+        "yes": "होय",
+        "no": "नाही",
+        "check": "आजची रात्र तपासा",
+        "replay": "जुनी हिमदंशाची रात्र पुन्हा पाहा",
+        "crops_here": "तुमच्या भागातील पिके",
+        "all_crops": "सर्व पिके",
+        "search_crops": "पीक शोधा",
+        "use_location": "माझे ठिकाण",
+        "find_place": "गाव किंवा शहर शोधा",
+        "pump_electric": "वीज पंप",
+        "pump_diesel": "डिझेल",
+        "pump_solar": "सौर",
+        "pump_canal": "कालवा",
+        "pump_none": "पावसावर अवलंबून",
+        "any_time": "कधीही",
+        "days_sown": "दिवसांपूर्वी पेरले"
+      }
     },
     "te": {
-      "native": "తెలుగు", "english": "Telugu", "rtl": false, "polly_voice": null, "transcribe": "te-IN",
-      "time_format": "{period} {h}:{mm}", "periods": {"evening": "సాయంత్రం", "night": "రాత్రి", "morning": "తెల్లవారుజామున"},
+      "native": "తెలుగు",
+      "english": "Telugu",
+      "rtl": false,
+      "polly_voice": null,
+      "transcribe": "te-IN",
+      "time_format": "{period} {h}:{mm}",
+      "periods": {
+        "evening": "సాయంత్రం",
+        "night": "రాత్రి",
+        "morning": "తెల్లవారుజామున"
+      },
       "msg": {
         "greeting": "నమస్కారం {name}.",
         "risk_red": "ప్రమాదం! ఈ రాత్రి మీ {crop} పంటపై మంచు పడే అవకాశం ఎక్కువగా ఉంది.",
@@ -97,11 +234,43 @@
         "no_frost_region": "మీ ప్రాంతంలో మంచు పడదు. ఏమీ చేయాల్సిన అవసరం లేదు.",
         "reason_clear_calm": "ఆకాశం నిర్మలంగా, గాలి లేకుండా ఉంటుంది, కాబట్టి నేల బాగా చల్లబడుతుంది."
       },
-      "ui": {"tonight": "ఈ రాత్రి", "listen": "వినండి", "my_field": "నా పొలం", "crop": "పంట", "sowing_date": "విత్తిన తేదీ", "power_hours": "కరెంటు సమయం", "yes": "అవును", "no": "కాదు", "check": "ఈ రాత్రిని చూడండి", "replay": "పాత మంచు రాత్రిని మళ్ళీ చూడండి"}
+      "ui": {
+        "tonight": "ఈ రాత్రి",
+        "listen": "వినండి",
+        "my_field": "నా పొలం",
+        "crop": "పంట",
+        "sowing_date": "విత్తిన తేదీ",
+        "power_hours": "కరెంటు సమయం",
+        "yes": "అవును",
+        "no": "కాదు",
+        "check": "ఈ రాత్రిని చూడండి",
+        "replay": "పాత మంచు రాత్రిని మళ్ళీ చూడండి",
+        "crops_here": "మీ ప్రాంతంలోని పంటలు",
+        "all_crops": "అన్ని పంటలు",
+        "search_crops": "పంట వెతకండి",
+        "use_location": "నా స్థానం",
+        "find_place": "గ్రామం లేదా పట్టణం వెతకండి",
+        "pump_electric": "కరెంటు మోటార్",
+        "pump_diesel": "డీజిల్",
+        "pump_solar": "సోలార్",
+        "pump_canal": "కాలువ",
+        "pump_none": "వర్షాధారం",
+        "any_time": "ఎప్పుడైనా",
+        "days_sown": "రోజుల క్రితం విత్తారు"
+      }
     },
     "ta": {
-      "native": "தமிழ்", "english": "Tamil", "rtl": false, "polly_voice": null, "transcribe": "ta-IN",
-      "time_format": "{period} {h}:{mm}", "periods": {"evening": "மாலை", "night": "இரவு", "morning": "அதிகாலை"},
+      "native": "தமிழ்",
+      "english": "Tamil",
+      "rtl": false,
+      "polly_voice": null,
+      "transcribe": "ta-IN",
+      "time_format": "{period} {h}:{mm}",
+      "periods": {
+        "evening": "மாலை",
+        "night": "இரவு",
+        "morning": "அதிகாலை"
+      },
       "msg": {
         "greeting": "வணக்கம் {name}.",
         "risk_red": "ஆபத்து! இன்று இரவு உங்கள் {crop} பயிரில் உறைபனி விழ அதிக வாய்ப்பு உள்ளது.",
@@ -116,11 +285,43 @@
         "no_frost_region": "உங்கள் பகுதியில் உறைபனி விழுவதில்லை. எதுவும் செய்ய வேண்டியதில்லை.",
         "reason_clear_calm": "வானம் தெளிவாகவும் காற்று அமைதியாகவும் இருக்கும், அதனால் நிலம் மிகவும் குளிர்ந்துவிடும்."
       },
-      "ui": {"tonight": "இன்று இரவு", "listen": "கேளுங்கள்", "my_field": "என் வயல்", "crop": "பயிர்", "sowing_date": "விதைத்த தேதி", "power_hours": "மின்சார நேரம்", "yes": "ஆம்", "no": "இல்லை", "check": "இன்றிரவைச் சரிபார்க்கவும்", "replay": "பழைய உறைபனி இரவை மீண்டும் பார்க்கவும்"}
+      "ui": {
+        "tonight": "இன்று இரவு",
+        "listen": "கேளுங்கள்",
+        "my_field": "என் வயல்",
+        "crop": "பயிர்",
+        "sowing_date": "விதைத்த தேதி",
+        "power_hours": "மின்சார நேரம்",
+        "yes": "ஆம்",
+        "no": "இல்லை",
+        "check": "இன்றிரவைச் சரிபார்க்கவும்",
+        "replay": "பழைய உறைபனி இரவை மீண்டும் பார்க்கவும்",
+        "crops_here": "உங்கள் பகுதியின் பயிர்கள்",
+        "all_crops": "அனைத்து பயிர்கள்",
+        "search_crops": "பயிரைத் தேடுங்கள்",
+        "use_location": "என் இருப்பிடம்",
+        "find_place": "கிராமம் அல்லது நகரத்தைத் தேடுங்கள்",
+        "pump_electric": "மின் மோட்டார்",
+        "pump_diesel": "டீசல்",
+        "pump_solar": "சோலார்",
+        "pump_canal": "கால்வாய்",
+        "pump_none": "மானாவாரி",
+        "any_time": "எந்த நேரமும்",
+        "days_sown": "நாட்களுக்கு முன் விதைத்தது"
+      }
     },
     "gu": {
-      "native": "ગુજરાતી", "english": "Gujarati", "rtl": false, "polly_voice": null, "transcribe": null,
-      "time_format": "{period} {h}:{mm}", "periods": {"evening": "સાંજે", "night": "રાત્રે", "morning": "સવારે"},
+      "native": "ગુજરાતી",
+      "english": "Gujarati",
+      "rtl": false,
+      "polly_voice": null,
+      "transcribe": null,
+      "time_format": "{period} {h}:{mm}",
+      "periods": {
+        "evening": "સાંજે",
+        "night": "રાત્રે",
+        "morning": "સવારે"
+      },
       "msg": {
         "greeting": "નમસ્તે {name}.",
         "risk_red": "ખતરો! આજે રાત્રે તમારા {crop} પાક પર હિમ પડવાની પૂરી શક્યતા છે.",
@@ -135,11 +336,43 @@
         "no_frost_region": "તમારા વિસ્તારમાં હિમ પડતું નથી. કંઈ કરવાની જરૂર નથી.",
         "reason_clear_calm": "આકાશ ચોખ્ખું રહેશે અને પવન શાંત રહેશે, તેથી જમીન ખૂબ ઠંડી થઈ જશે."
       },
-      "ui": {"tonight": "આજે રાત્રે", "listen": "સાંભળો", "my_field": "મારું ખેતર", "crop": "પાક", "sowing_date": "વાવણીની તારીખ", "power_hours": "વીજળીના કલાક", "yes": "હા", "no": "ના", "check": "આજની રાત તપાસો", "replay": "જૂની હિમની રાત ફરી જુઓ"}
+      "ui": {
+        "tonight": "આજે રાત્રે",
+        "listen": "સાંભળો",
+        "my_field": "મારું ખેતર",
+        "crop": "પાક",
+        "sowing_date": "વાવણીની તારીખ",
+        "power_hours": "વીજળીના કલાક",
+        "yes": "હા",
+        "no": "ના",
+        "check": "આજની રાત તપાસો",
+        "replay": "જૂની હિમની રાત ફરી જુઓ",
+        "crops_here": "તમારા વિસ્તારના પાક",
+        "all_crops": "બધા પાક",
+        "search_crops": "પાક શોધો",
+        "use_location": "મારું સ્થાન",
+        "find_place": "ગામ અથવા શહેર શોધો",
+        "pump_electric": "વીજ મોટર",
+        "pump_diesel": "ડીઝલ",
+        "pump_solar": "સોલાર",
+        "pump_canal": "નહેર",
+        "pump_none": "વરસાદ આધારિત",
+        "any_time": "ગમે ત્યારે",
+        "days_sown": "દિવસ પહેલાં વાવ્યું"
+      }
     },
     "ur": {
-      "native": "اردو", "english": "Urdu", "rtl": true, "polly_voice": null, "transcribe": null,
-      "time_format": "{period} {h}:{mm}", "periods": {"evening": "شام", "night": "رات", "morning": "صبح"},
+      "native": "اردو",
+      "english": "Urdu",
+      "rtl": true,
+      "polly_voice": null,
+      "transcribe": null,
+      "time_format": "{period} {h}:{mm}",
+      "periods": {
+        "evening": "شام",
+        "night": "رات",
+        "morning": "صبح"
+      },
       "msg": {
         "greeting": "آداب {name}۔",
         "risk_red": "خطرہ! آج رات آپ کی {crop} کی فصل پر پالا پڑنے کا پورا امکان ہے۔",
@@ -154,11 +387,43 @@
         "no_frost_region": "آپ کے علاقے میں پالا نہیں پڑتا۔ کچھ کرنے کی ضرورت نہیں۔",
         "reason_clear_calm": "آسمان صاف رہے گا اور ہوا رکی رہے گی، اس لیے زمین بہت ٹھنڈی ہو جائے گی۔"
       },
-      "ui": {"tonight": "آج رات", "listen": "سنیں", "my_field": "میرا کھیت", "crop": "فصل", "sowing_date": "بوائی کی تاریخ", "power_hours": "بجلی کے گھنٹے", "yes": "ہاں", "no": "نہیں", "check": "آج رات کی جانچ کریں", "replay": "پرانی پالے کی رات دوبارہ دیکھیں"}
+      "ui": {
+        "tonight": "آج رات",
+        "listen": "سنیں",
+        "my_field": "میرا کھیت",
+        "crop": "فصل",
+        "sowing_date": "بوائی کی تاریخ",
+        "power_hours": "بجلی کے گھنٹے",
+        "yes": "ہاں",
+        "no": "نہیں",
+        "check": "آج رات کی جانچ کریں",
+        "replay": "پرانی پالے کی رات دوبارہ دیکھیں",
+        "crops_here": "آپ کے علاقے کی فصلیں",
+        "all_crops": "تمام فصلیں",
+        "search_crops": "فصل تلاش کریں",
+        "use_location": "میرا مقام",
+        "find_place": "گاؤں یا شہر تلاش کریں",
+        "pump_electric": "بجلی موٹر",
+        "pump_diesel": "ڈیزل",
+        "pump_solar": "سولر",
+        "pump_canal": "نہر",
+        "pump_none": "بارانی",
+        "any_time": "کسی بھی وقت",
+        "days_sown": "دن پہلے بوئی"
+      }
     },
     "kn": {
-      "native": "ಕನ್ನಡ", "english": "Kannada", "rtl": false, "polly_voice": null, "transcribe": null,
-      "time_format": "{period} {h}:{mm}", "periods": {"evening": "ಸಂಜೆ", "night": "ರಾತ್ರಿ", "morning": "ಬೆಳಗಿನ ಜಾವ"},
+      "native": "ಕನ್ನಡ",
+      "english": "Kannada",
+      "rtl": false,
+      "polly_voice": null,
+      "transcribe": null,
+      "time_format": "{period} {h}:{mm}",
+      "periods": {
+        "evening": "ಸಂಜೆ",
+        "night": "ರಾತ್ರಿ",
+        "morning": "ಬೆಳಗಿನ ಜಾವ"
+      },
       "msg": {
         "greeting": "ನಮಸ್ಕಾರ {name}.",
         "risk_red": "ಅಪಾಯ! ಇಂದು ರಾತ್ರಿ ನಿಮ್ಮ {crop} ಬೆಳೆಯ ಮೇಲೆ ಹಿಮ ಬೀಳುವ ಸಾಧ್ಯತೆ ಹೆಚ್ಚಿದೆ.",
@@ -173,11 +438,43 @@
         "no_frost_region": "ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ಹಿಮ ಬೀಳುವುದಿಲ್ಲ. ಏನೂ ಮಾಡುವ ಅಗತ್ಯವಿಲ್ಲ.",
         "reason_clear_calm": "ಆಕಾಶ ಸ್ವಚ್ಛವಾಗಿರುತ್ತದೆ ಮತ್ತು ಗಾಳಿ ಇರುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ನೆಲ ತುಂಬಾ ತಣ್ಣಗಾಗುತ್ತದೆ."
       },
-      "ui": {"tonight": "ಇಂದು ರಾತ್ರಿ", "listen": "ಕೇಳಿ", "my_field": "ನನ್ನ ಹೊಲ", "crop": "ಬೆಳೆ", "sowing_date": "ಬಿತ್ತನೆ ದಿನಾಂಕ", "power_hours": "ವಿದ್ಯುತ್ ಸಮಯ", "yes": "ಹೌದು", "no": "ಇಲ್ಲ", "check": "ಇಂದು ರಾತ್ರಿ ಪರಿಶೀಲಿಸಿ", "replay": "ಹಳೆಯ ಹಿಮದ ರಾತ್ರಿಯನ್ನು ಮತ್ತೆ ನೋಡಿ"}
+      "ui": {
+        "tonight": "ಇಂದು ರಾತ್ರಿ",
+        "listen": "ಕೇಳಿ",
+        "my_field": "ನನ್ನ ಹೊಲ",
+        "crop": "ಬೆಳೆ",
+        "sowing_date": "ಬಿತ್ತನೆ ದಿನಾಂಕ",
+        "power_hours": "ವಿದ್ಯುತ್ ಸಮಯ",
+        "yes": "ಹೌದು",
+        "no": "ಇಲ್ಲ",
+        "check": "ಇಂದು ರಾತ್ರಿ ಪರಿಶೀಲಿಸಿ",
+        "replay": "ಹಳೆಯ ಹಿಮದ ರಾತ್ರಿಯನ್ನು ಮತ್ತೆ ನೋಡಿ",
+        "crops_here": "ನಿಮ್ಮ ಪ್ರದೇಶದ ಬೆಳೆಗಳು",
+        "all_crops": "ಎಲ್ಲಾ ಬೆಳೆಗಳು",
+        "search_crops": "ಬೆಳೆ ಹುಡುಕಿ",
+        "use_location": "ನನ್ನ ಸ್ಥಳ",
+        "find_place": "ಹಳ್ಳಿ ಅಥವಾ ಪಟ್ಟಣ ಹುಡುಕಿ",
+        "pump_electric": "ವಿದ್ಯುತ್ ಮೋಟಾರ್",
+        "pump_diesel": "ಡೀಸೆಲ್",
+        "pump_solar": "ಸೋಲಾರ್",
+        "pump_canal": "ಕಾಲುವೆ",
+        "pump_none": "ಮಳೆಯಾಶ್ರಿತ",
+        "any_time": "ಯಾವಾಗ ಬೇಕಾದರೂ",
+        "days_sown": "ದಿನಗಳ ಹಿಂದೆ ಬಿತ್ತಿದ್ದು"
+      }
     },
     "or": {
-      "native": "ଓଡ଼ିଆ", "english": "Odia", "rtl": false, "polly_voice": null, "transcribe": null,
-      "time_format": "{period} {h}:{mm}", "periods": {"evening": "ସନ୍ଧ୍ୟା", "night": "ରାତି", "morning": "ଭୋର"},
+      "native": "ଓଡ଼ିଆ",
+      "english": "Odia",
+      "rtl": false,
+      "polly_voice": null,
+      "transcribe": null,
+      "time_format": "{period} {h}:{mm}",
+      "periods": {
+        "evening": "ସନ୍ଧ୍ୟା",
+        "night": "ରାତି",
+        "morning": "ଭୋର"
+      },
       "msg": {
         "greeting": "ନମସ୍କାର {name}।",
         "risk_red": "ବିପଦ! ଆଜି ରାତିରେ ଆପଣଙ୍କ {crop} ଫସଲରେ ତୁଷାର ପଡ଼ିବାର ଅଧିକ ସମ୍ଭାବନା ଅଛି।",
@@ -192,11 +489,43 @@
         "no_frost_region": "ଆପଣଙ୍କ ଅଞ୍ଚଳରେ ତୁଷାର ପଡ଼େ ନାହିଁ। କିଛି କରିବାର ଆବଶ୍ୟକତା ନାହିଁ।",
         "reason_clear_calm": "ଆକାଶ ସଫା ରହିବ ଓ ପବନ ବହିବ ନାହିଁ, ତେଣୁ ମାଟି ବହୁତ ଥଣ୍ଡା ହୋଇଯିବ।"
       },
-      "ui": {"tonight": "ଆଜି ରାତି", "listen": "ଶୁଣନ୍ତୁ", "my_field": "ମୋ ଜମି", "crop": "ଫସଲ", "sowing_date": "ବୁଣିବା ତାରିଖ", "power_hours": "ବିଦ୍ୟୁତ ସମୟ", "yes": "ହଁ", "no": "ନା", "check": "ଆଜି ରାତି ଯାଞ୍ଚ କରନ୍ତୁ", "replay": "ପୁରୁଣା ତୁଷାର ରାତି ପୁଣି ଦେଖନ୍ତୁ"}
+      "ui": {
+        "tonight": "ଆଜି ରାତି",
+        "listen": "ଶୁଣନ୍ତୁ",
+        "my_field": "ମୋ ଜମି",
+        "crop": "ଫସଲ",
+        "sowing_date": "ବୁଣିବା ତାରିଖ",
+        "power_hours": "ବିଦ୍ୟୁତ ସମୟ",
+        "yes": "ହଁ",
+        "no": "ନା",
+        "check": "ଆଜି ରାତି ଯାଞ୍ଚ କରନ୍ତୁ",
+        "replay": "ପୁରୁଣା ତୁଷାର ରାତି ପୁଣି ଦେଖନ୍ତୁ",
+        "crops_here": "ଆପଣଙ୍କ ଅଞ୍ଚଳର ଫସଲ",
+        "all_crops": "ସମସ୍ତ ଫସଲ",
+        "search_crops": "ଫସଲ ଖୋଜନ୍ତୁ",
+        "use_location": "ମୋ ସ୍ଥାନ",
+        "find_place": "ଗାଁ ବା ସହର ଖୋଜନ୍ତୁ",
+        "pump_electric": "ବିଦ୍ୟୁତ ପମ୍ପ",
+        "pump_diesel": "ଡିଜେଲ",
+        "pump_solar": "ସୋଲାର",
+        "pump_canal": "କେନାଲ",
+        "pump_none": "ବର୍ଷା ନିର୍ଭର",
+        "any_time": "ଯେକୌଣସି ସମୟ",
+        "days_sown": "ଦିନ ପୂର୍ବରୁ ବୁଣାଯାଇଛି"
+      }
     },
     "ml": {
-      "native": "മലയാളം", "english": "Malayalam", "rtl": false, "polly_voice": null, "transcribe": null,
-      "time_format": "{period} {h}:{mm}", "periods": {"evening": "വൈകുന്നേരം", "night": "രാത്രി", "morning": "പുലർച്ചെ"},
+      "native": "മലയാളം",
+      "english": "Malayalam",
+      "rtl": false,
+      "polly_voice": null,
+      "transcribe": null,
+      "time_format": "{period} {h}:{mm}",
+      "periods": {
+        "evening": "വൈകുന്നേരം",
+        "night": "രാത്രി",
+        "morning": "പുലർച്ചെ"
+      },
       "msg": {
         "greeting": "നമസ്കാരം {name}.",
         "risk_red": "അപകടം! ഇന്ന് രാത്രി നിങ്ങളുടെ {crop} വിളയിൽ മഞ്ഞുവീഴ്ചയ്ക്ക് വലിയ സാധ്യതയുണ്ട്.",
@@ -211,11 +540,43 @@
         "no_frost_region": "നിങ്ങളുടെ പ്രദേശത്ത് മഞ്ഞുവീഴ്ച ഉണ്ടാകാറില്ല. ഒന്നും ചെയ്യേണ്ടതില്ല.",
         "reason_clear_calm": "ആകാശം തെളിഞ്ഞും കാറ്റില്ലാതെയും ഇരിക്കും, അതിനാൽ നിലം വളരെ തണുക്കും."
       },
-      "ui": {"tonight": "ഇന്ന് രാത്രി", "listen": "കേൾക്കുക", "my_field": "എന്റെ കൃഷിയിടം", "crop": "വിള", "sowing_date": "വിതച്ച തീയതി", "power_hours": "വൈദ്യുതി സമയം", "yes": "അതെ", "no": "ഇല്ല", "check": "ഇന്ന് രാത്രി പരിശോധിക്കുക", "replay": "പഴയ മഞ്ഞുവീഴ്ച രാത്രി വീണ്ടും കാണുക"}
+      "ui": {
+        "tonight": "ഇന്ന് രാത്രി",
+        "listen": "കേൾക്കുക",
+        "my_field": "എന്റെ കൃഷിയിടം",
+        "crop": "വിള",
+        "sowing_date": "വിതച്ച തീയതി",
+        "power_hours": "വൈദ്യുതി സമയം",
+        "yes": "അതെ",
+        "no": "ഇല്ല",
+        "check": "ഇന്ന് രാത്രി പരിശോധിക്കുക",
+        "replay": "പഴയ മഞ്ഞുവീഴ്ച രാത്രി വീണ്ടും കാണുക",
+        "crops_here": "നിങ്ങളുടെ പ്രദേശത്തെ വിളകൾ",
+        "all_crops": "എല്ലാ വിളകളും",
+        "search_crops": "വിള തിരയുക",
+        "use_location": "എന്റെ സ്ഥലം",
+        "find_place": "ഗ്രാമമോ പട്ടണമോ തിരയുക",
+        "pump_electric": "വൈദ്യുതി മോട്ടോർ",
+        "pump_diesel": "ഡീസൽ",
+        "pump_solar": "സോളാർ",
+        "pump_canal": "കനാൽ",
+        "pump_none": "മഴയെ ആശ്രയിച്ച്",
+        "any_time": "എപ്പോൾ വേണമെങ്കിലും",
+        "days_sown": "ദിവസം മുമ്പ് വിതച്ചു"
+      }
     },
     "pa": {
-      "native": "ਪੰਜਾਬੀ", "english": "Punjabi", "rtl": false, "polly_voice": null, "transcribe": null,
-      "time_format": "{period} {h}:{mm}", "periods": {"evening": "ਸ਼ਾਮ", "night": "ਰਾਤ", "morning": "ਸਵੇਰ"},
+      "native": "ਪੰਜਾਬੀ",
+      "english": "Punjabi",
+      "rtl": false,
+      "polly_voice": null,
+      "transcribe": null,
+      "time_format": "{period} {h}:{mm}",
+      "periods": {
+        "evening": "ਸ਼ਾਮ",
+        "night": "ਰਾਤ",
+        "morning": "ਸਵੇਰ"
+      },
       "msg": {
         "greeting": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ {name} ਜੀ।",
         "risk_red": "ਖ਼ਤਰਾ! ਅੱਜ ਰਾਤ ਤੁਹਾਡੀ {crop} ਦੀ ਫ਼ਸਲ 'ਤੇ ਕੋਰਾ ਪੈਣ ਦੀ ਪੂਰੀ ਸੰਭਾਵਨਾ ਹੈ।",
@@ -230,11 +591,43 @@
         "no_frost_region": "ਤੁਹਾਡੇ ਇਲਾਕੇ ਵਿੱਚ ਕੋਰਾ ਨਹੀਂ ਪੈਂਦਾ। ਕੁਝ ਕਰਨ ਦੀ ਲੋੜ ਨਹੀਂ।",
         "reason_clear_calm": "ਅਸਮਾਨ ਸਾਫ਼ ਰਹੇਗਾ ਅਤੇ ਹਵਾ ਰੁਕੀ ਰਹੇਗੀ, ਇਸ ਲਈ ਜ਼ਮੀਨ ਬਹੁਤ ਠੰਢੀ ਹੋ ਜਾਵੇਗੀ।"
       },
-      "ui": {"tonight": "ਅੱਜ ਰਾਤ", "listen": "ਸੁਣੋ", "my_field": "ਮੇਰਾ ਖੇਤ", "crop": "ਫ਼ਸਲ", "sowing_date": "ਬਿਜਾਈ ਦੀ ਤਾਰੀਖ਼", "power_hours": "ਬਿਜਲੀ ਦੇ ਘੰਟੇ", "yes": "ਹਾਂ", "no": "ਨਾਂਹ", "check": "ਅੱਜ ਰਾਤ ਦੀ ਜਾਂਚ ਕਰੋ", "replay": "ਪੁਰਾਣੀ ਕੋਰੇ ਵਾਲੀ ਰਾਤ ਦੁਬਾਰਾ ਵੇਖੋ"}
+      "ui": {
+        "tonight": "ਅੱਜ ਰਾਤ",
+        "listen": "ਸੁਣੋ",
+        "my_field": "ਮੇਰਾ ਖੇਤ",
+        "crop": "ਫ਼ਸਲ",
+        "sowing_date": "ਬਿਜਾਈ ਦੀ ਤਾਰੀਖ਼",
+        "power_hours": "ਬਿਜਲੀ ਦੇ ਘੰਟੇ",
+        "yes": "ਹਾਂ",
+        "no": "ਨਾਂਹ",
+        "check": "ਅੱਜ ਰਾਤ ਦੀ ਜਾਂਚ ਕਰੋ",
+        "replay": "ਪੁਰਾਣੀ ਕੋਰੇ ਵਾਲੀ ਰਾਤ ਦੁਬਾਰਾ ਵੇਖੋ",
+        "crops_here": "ਤੁਹਾਡੇ ਇਲਾਕੇ ਦੀਆਂ ਫ਼ਸਲਾਂ",
+        "all_crops": "ਸਾਰੀਆਂ ਫ਼ਸਲਾਂ",
+        "search_crops": "ਫ਼ਸਲ ਖੋਜੋ",
+        "use_location": "ਮੇਰੀ ਥਾਂ",
+        "find_place": "ਪਿੰਡ ਜਾਂ ਸ਼ਹਿਰ ਖੋਜੋ",
+        "pump_electric": "ਬਿਜਲੀ ਮੋਟਰ",
+        "pump_diesel": "ਡੀਜ਼ਲ",
+        "pump_solar": "ਸੋਲਰ",
+        "pump_canal": "ਨਹਿਰ",
+        "pump_none": "ਬਾਰਾਨੀ",
+        "any_time": "ਕਦੇ ਵੀ",
+        "days_sown": "ਦਿਨ ਪਹਿਲਾਂ ਬੀਜੀ"
+      }
     },
     "as": {
-      "native": "অসমীয়া", "english": "Assamese", "rtl": false, "polly_voice": null, "transcribe": null,
-      "time_format": "{period} {h}:{mm}", "periods": {"evening": "সন্ধিয়া", "night": "ৰাতি", "morning": "পুৱা"},
+      "native": "অসমীয়া",
+      "english": "Assamese",
+      "rtl": false,
+      "polly_voice": null,
+      "transcribe": null,
+      "time_format": "{period} {h}:{mm}",
+      "periods": {
+        "evening": "সন্ধিয়া",
+        "night": "ৰাতি",
+        "morning": "পুৱা"
+      },
       "msg": {
         "greeting": "নমস্কাৰ {name}।",
         "risk_red": "বিপদ! আজি ৰাতি আপোনাৰ {crop} শস্যত তুষাৰ পৰাৰ সম্ভাৱনা বেছি।",
@@ -249,7 +642,30 @@
         "no_frost_region": "আপোনাৰ অঞ্চলত তুষাৰ নপৰে। একো কৰাৰ প্ৰয়োজন নাই।",
         "reason_clear_calm": "আকাশ পৰিষ্কাৰ আৰু বতাহ নাথাকিব, সেয়েহে মাটি বহুত ঠাণ্ডা হ'ব।"
       },
-      "ui": {"tonight": "আজি ৰাতি", "listen": "শুনক", "my_field": "মোৰ পথাৰ", "crop": "শস্য", "sowing_date": "সিঁচাৰ তাৰিখ", "power_hours": "বিদ্যুতৰ সময়", "yes": "হয়", "no": "নহয়", "check": "আজিৰ ৰাতি পৰীক্ষা কৰক", "replay": "পুৰণি তুষাৰৰ ৰাতি পুনৰ চাওক"}
+      "ui": {
+        "tonight": "আজি ৰাতি",
+        "listen": "শুনক",
+        "my_field": "মোৰ পথাৰ",
+        "crop": "শস্য",
+        "sowing_date": "সিঁচাৰ তাৰিখ",
+        "power_hours": "বিদ্যুতৰ সময়",
+        "yes": "হয়",
+        "no": "নহয়",
+        "check": "আজিৰ ৰাতি পৰীক্ষা কৰক",
+        "replay": "পুৰণি তুষাৰৰ ৰাতি পুনৰ চাওক",
+        "crops_here": "আপোনাৰ অঞ্চলৰ শস্য",
+        "all_crops": "সকলো শস্য",
+        "search_crops": "শস্য বিচাৰক",
+        "use_location": "মোৰ অৱস্থান",
+        "find_place": "গাঁও বা চহৰ বিচাৰক",
+        "pump_electric": "বিদ্যুৎ পাম্প",
+        "pump_diesel": "ডিজেল",
+        "pump_solar": "ছ'লাৰ",
+        "pump_canal": "নলা",
+        "pump_none": "বৰষুণ নিৰ্ভৰ",
+        "any_time": "যিকোনো সময়",
+        "days_sown": "দিন আগতে সিঁচা"
+      }
     }
   }
 }
