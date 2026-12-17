@@ -1,23 +1,33 @@
+// A calm, earthy palette: paper background, deep field green, muted risk colours.
 export const colors = {
-  bg: "#FFF8EE",
-  card: "#FFFFFF",
-  ink: "#1B1B1B",
-  muted: "#5F5A52",
-  line: "#E8DFD1",
-  brand: "#1F4E79",
-  red: "#C62828",
-  redBg: "#FDECEA",
-  yellow: "#B26A00",
-  yellowBg: "#FFF4D6",
-  green: "#2E7D32",
-  greenBg: "#E8F5E9",
+  bg: "#F4F1EA",
+  surface: "#FFFFFF",
+  surfaceAlt: "#FAF8F3",
+  ink: "#1F2621",
+  muted: "#6A6F68",
+  faint: "#9A9C94",
+  line: "#E2DCCF",
+  primary: "#25563B",
+  primarySoft: "#E3EDE5",
+  accent: "#A0661C",
+  night: "#22302A",
+  danger: "#A3311F",
+  dangerSoft: "#F6E7E3",
+  caution: "#94650A",
+  cautionSoft: "#F7EEDA",
+  safe: "#2F6B40",
+  safeSoft: "#E6F0E7",
+  cold: "#5D7E99",
+  warm: "#D9C7A7",
 };
 
+export const radius = { sm: 8, md: 12, lg: 16 };
+
 export const riskStyle = {
-  red: { fg: colors.red, bg: colors.redBg, emoji: "🔴" },
-  yellow: { fg: colors.yellow, bg: colors.yellowBg, emoji: "🟡" },
-  green: { fg: colors.green, bg: colors.greenBg, emoji: "🟢" },
-  none_region: { fg: colors.green, bg: colors.greenBg, emoji: "🟢" },
+  red: { fg: colors.danger, bg: colors.dangerSoft, icon: "snowflake-alert" },
+  yellow: { fg: colors.caution, bg: colors.cautionSoft, icon: "snowflake" },
+  green: { fg: colors.safe, bg: colors.safeSoft, icon: "check-circle-outline" },
+  none_region: { fg: colors.safe, bg: colors.safeSoft, icon: "check-circle-outline" },
 } as const;
 
 // BCP 47 codes for on-device text-to-speech (Android ships voices for most Indian languages).

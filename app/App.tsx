@@ -79,26 +79,28 @@ export default function App() {
   }, [screen, load]);
 
   let body: React.ReactNode;
+  const spinner = <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>;
   if (bootError) {
     body = (
       <View style={styles.center}>
-        <Text style={styles.err}>⚠️ {bootError}</Text>
+        <Text style={styles.err}>Could not reach the server: {bootError}</Text>
         <Text style={styles.hint}>API: {API_URL}</Text>
-        <Pressable style={styles.retry} onPress={boot}><Text style={{ fontSize: 22 }}>🔄</Text></Pressable>
+        <Pressable style={styles.retry} onPress={boot} accessibilityRole="button"><Text style={styles.retryText}>Try again</Text></Pressable>
       </View>
     );
   } else if (!languages.length) {
-    body = <View style={styles.center}><ActivityIndicator size="large" /></View>;
+    body = spinner;
   } else if (screen === "language" || !lang) {
-    body = <LanguageScreen languages={languages} onPick={(l) => { setLang(l); setScreen("field"); }} />;
+    body = <LanguageScreen languages={languages} current={lang?.code} onPick={(l) => { setLang(l); setScreen("field"); }} />;
   } else if (screen === "field") {
     body = crops.length ? (
-      <FieldScreen lang={lang} crops={crops} initial={field ?? undefined} onBack={() => setScreen("language")}
+      <FieldScreen key={lang.code} lang={lang} crops={crops} initial={field ?? undefined} onBack={() => setScreen("language")}
         onDone={(f) => { setField(f); setScreen("tonight"); }} />
-    ) : <View style={styles.center}><ActivityIndicator size="large" /></View>;
+    ) : spinner;
   } else {
+    const cropName = crops.find((c) => c.id === field?.crop.id)?.name ?? field?.crop.name ?? "";
     body = (
-      <TonightScreen lang={lang} place={field?.place ?? ""} data={data} loading={loading} error={error}
+      <TonightScreen lang={lang} place={field?.place ?? ""} cropName={cropName} data={data} loading={loading} error={error}
         mode={mode} onMode={setMode} onEdit={() => setScreen("field")} onRetry={load} />
     );
   }
@@ -114,7 +116,8 @@ export default function App() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 24 },
-  err: { color: colors.red, fontSize: 16, textAlign: "center" },
+  err: { color: colors.danger, fontSize: 16, textAlign: "center" },
   hint: { color: colors.muted },
-  retry: { padding: 12, borderRadius: 12, borderWidth: 2, borderColor: colors.line },
+  retry: { paddingVertical: 10, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: colors.primary },
+  retryText: { color: colors.primary, fontWeight: "600", fontSize: 16 },
 });

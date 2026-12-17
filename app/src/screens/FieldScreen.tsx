@@ -1,9 +1,10 @@
-import * as Location from "expo-location";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import type { Crop, FieldInput, Lang, PowerSlot } from "../api";
-import { colors } from "../theme";
+import { getRegion, searchPlaces, type Crop, type FieldInput, type Lang, type Place, type PowerSlot, type Region } from "../api";
+import { getPosition, GPS_HELP } from "../location";
+import { colors, radius } from "../theme";
+import { Card, Chip, CropPhoto, Header, Icon, Label, PrimaryButton, type IconName } from "../ui";
 
 export type FieldSetup = {
   place: string;
@@ -16,178 +17,275 @@ export type FieldSetup = {
   name: string;
 };
 
-// Places across India where frost matters (plains, hills, North-East). Farmers can also use GPS.
-export const PLACES = [
-  { name: "Sikar, Rajasthan", lat: 27.61, lon: 75.14 },
-  { name: "Bharatpur, Rajasthan", lat: 27.22, lon: 77.49 },
-  { name: "Hisar, Haryana", lat: 29.15, lon: 75.72 },
-  { name: "Ludhiana, Punjab", lat: 30.9, lon: 75.85 },
-  { name: "Agra, Uttar Pradesh", lat: 27.18, lon: 78.01 },
-  { name: "Gwalior, Madhya Pradesh", lat: 26.22, lon: 78.18 },
-  { name: "Shimla, Himachal", lat: 31.1, lon: 77.17 },
-  { name: "Srinagar, Kashmir", lat: 34.08, lon: 74.8 },
-  { name: "Ooty (Nilgiris), Tamil Nadu", lat: 11.41, lon: 76.7 },
-  { name: "Munnar, Kerala", lat: 10.09, lon: 77.06 },
-  { name: "Tawang, Arunachal", lat: 27.59, lon: 91.87 },
-];
-
+const DEFAULT_PLACE = { name: "Sikar", lat: 27.61, lon: 75.14 };
 const SOWN = [15, 30, 45, 60, 75, 90, 120];
-
-const POWER: { key: string; icon: string; label: string; slots: PowerSlot[] | null }[] = [
-  { key: "any", icon: "🔌", label: "24h", slots: null },
-  { key: "evening", icon: "🌇", label: "5–9 PM", slots: [{ start: "17:00", end: "21:00" }] },
-  { key: "night", icon: "🌙", label: "10 PM–4 AM", slots: [{ start: "22:00", end: "04:00" }] },
-  { key: "late", icon: "🌌", label: "12–6 AM", slots: [{ start: "00:00", end: "06:00" }] },
-  { key: "day", icon: "☀️", label: "9 AM–5 PM", slots: [{ start: "09:00", end: "17:00" }] },
+const POWER: { key: string; icon: IconName; label?: string; slots: PowerSlot[] | null }[] = [
+  { key: "any", icon: "power-plug-outline", slots: null },
+  { key: "evening", icon: "weather-sunset", label: "5–9 PM", slots: [{ start: "17:00", end: "21:00" }] },
+  { key: "night", icon: "weather-night", label: "10 PM–4 AM", slots: [{ start: "22:00", end: "04:00" }] },
+  { key: "late", icon: "moon-waning-crescent", label: "12–6 AM", slots: [{ start: "00:00", end: "06:00" }] },
+  { key: "day", icon: "white-balance-sunny", label: "9 AM–5 PM", slots: [{ start: "09:00", end: "17:00" }] },
 ];
-
-const PUMPS: { key: FieldSetup["pump"]; icon: string; label: string }[] = [
-  { key: "electric", icon: "⚡", label: "Electric" },
-  { key: "diesel", icon: "⛽", label: "Diesel" },
-  { key: "solar", icon: "🔆", label: "Solar" },
-  { key: "canal", icon: "🌊", label: "Canal" },
-  { key: "none", icon: "🌧️", label: "Rain-fed" },
+const PUMPS: { key: FieldSetup["pump"]; icon: IconName }[] = [
+  { key: "electric", icon: "flash-outline" },
+  { key: "diesel", icon: "gas-station-outline" },
+  { key: "solar", icon: "solar-power" },
+  { key: "canal", icon: "waves" },
+  { key: "none", icon: "weather-pouring" },
 ];
 
 type Props = { lang: Lang; crops: Crop[]; initial?: FieldSetup; onDone: (f: FieldSetup) => void; onBack: () => void };
 
 export default function FieldScreen({ lang, crops, initial, onDone, onBack }: Props) {
   const ui = lang.ui;
-  const [place, setPlace] = useState(initial ? { name: initial.place, lat: initial.lat, lon: initial.lon } : PLACES[0]);
-  const [crop, setCrop] = useState<Crop | undefined>(initial?.crop ?? crops.find((c) => c.id === "mustard"));
+  const [place, setPlace] = useState(initial ? { name: initial.place, lat: initial.lat, lon: initial.lon } : DEFAULT_PLACE);
+  const [region, setRegion] = useState<Region | null>(null);
+  const [crop, setCrop] = useState<Crop | undefined>(initial?.crop);
+  const [userPickedCrop, setUserPickedCrop] = useState(Boolean(initial));
   const [sown, setSown] = useState<number | null>(initial?.sownDaysAgo ?? 60);
-  const [power, setPower] = useState(initial ? POWER.find((p) => JSON.stringify(p.slots) === JSON.stringify(initial.power))?.key ?? "any" : "night");
+  const [power, setPower] = useState(
+    initial ? POWER.find((p) => JSON.stringify(p.slots) === JSON.stringify(initial.power))?.key ?? "any" : "night",
+  );
   const [pump, setPump] = useState<FieldSetup["pump"]>(initial?.pump ?? "electric");
   const [name, setName] = useState(initial?.name ?? "");
+
   const [locating, setLocating] = useState(false);
-  const [gpsError, setGpsError] = useState<string | null>(null);
+  const [gpsMsg, setGpsMsg] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Place[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [cropQuery, setCropQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Region (state, elevation, usual crops) follows the chosen place.
+  useEffect(() => {
+    let alive = true;
+    setRegion(null);
+    getRegion(place.lat, place.lon)
+      .then((r) => {
+        if (!alive) return;
+        setRegion(r);
+        if (!userPickedCrop) setCrop(crops.find((c) => c.id === r.suggested_crops[0]) ?? crops[0]);
+      })
+      .catch(() => alive && setRegion(null));
+    return () => { alive = false; };
+  }, [place.lat, place.lon]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Debounced village / town search.
+  useEffect(() => {
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    if (query.trim().length < 2) { setResults([]); return; }
+    searchTimer.current = setTimeout(() => {
+      setSearching(true);
+      searchPlaces(query, lang.code).then(setResults).catch(() => setResults([])).finally(() => setSearching(false));
+    }, 350);
+  }, [query, lang.code]);
 
   async function useGps() {
     setLocating(true);
-    setGpsError(null);
-    try {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== "granted") throw new Error("Location permission denied");
-      const pos = await Location.getCurrentPositionAsync({});
-      setPlace({ name: "📍 GPS", lat: +pos.coords.latitude.toFixed(3), lon: +pos.coords.longitude.toFixed(3) });
-    } catch (e) {
-      setGpsError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLocating(false);
+    setGpsMsg(null);
+    const r = await getPosition();
+    setLocating(false);
+    if (r.ok) {
+      setPlace({ name: ui.use_location, lat: +r.lat.toFixed(3), lon: +r.lon.toFixed(3) });
+      setUserPickedCrop(false);
+    } else {
+      setGpsMsg(GPS_HELP[r.reason]);
     }
   }
 
+  const suggested = useMemo(
+    () => (region?.suggested_crops ?? []).map((id) => crops.find((c) => c.id === id)).filter(Boolean) as Crop[],
+    [region, crops],
+  );
+  const filtered = useMemo(() => {
+    const q = cropQuery.trim().toLowerCase();
+    return q ? crops.filter((c) => c.name.toLowerCase().includes(q) || c.id.includes(q)) : crops;
+  }, [crops, cropQuery]);
+
+  const placeLine = region
+    ? [region.place && place.name === ui.use_location ? region.place : place.name, region.district, region.state]
+        .flatMap((v) => (v ? v.split(",").map((p) => p.trim()) : []))
+        .filter((v, i, a) => v && a.findIndex((x) => x.toLowerCase() === v.toLowerCase()) === i)
+        .join(", ")
+    : place.name;
+
+  const pick = (c: Crop) => { setCrop(c); setUserPickedCrop(true); };
+
   return (
-    <ScrollView contentContainerStyle={styles.wrap}>
-      <Pressable onPress={onBack} accessibilityRole="button"><Text style={styles.back}>← 🗣️ {lang.native}</Text></Pressable>
-      <Text style={styles.h1}>🧑‍🌾 {ui.my_field}</Text>
+    <View style={{ flex: 1 }}>
+      <Header onBack={onBack} right={<Text style={styles.langTag}>{lang.native}</Text>} />
+      <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
+        <Text style={styles.h1}>{ui.my_field}</Text>
 
-      <Section icon="📍">
-        <View style={styles.row}>
-          <Chip active={place.name === "📍 GPS"} onPress={useGps} icon={locating ? "⏳" : "🛰️"} label="GPS" />
-          {PLACES.map((p) => (
-            <Chip key={p.name} active={place.name === p.name} onPress={() => setPlace(p)} label={p.name} />
-          ))}
-        </View>
-        {locating && <ActivityIndicator />}
-        {gpsError && <Text style={styles.error}>{gpsError}</Text>}
-        <Text style={styles.hint}>{place.lat.toFixed(2)}°N, {place.lon.toFixed(2)}°E</Text>
-      </Section>
-
-      <Section icon="🌱" title={ui.crop}>
-        <View style={styles.row}>
-          {crops.map((c) => (
+        <Card>
+          <Label icon="map-marker-outline">{ui.find_place}</Label>
+          <View style={styles.placeNow}>
+            <Icon name="map-marker" size={22} color={colors.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.placeName}>{placeLine}</Text>
+              <Text style={styles.placeMeta}>
+                {place.lat.toFixed(3)}°N, {place.lon.toFixed(3)}°E
+                {region?.elevation != null ? ` · ${Math.round(region.elevation)} m` : ""}
+              </Text>
+            </View>
+            {!region && <ActivityIndicator color={colors.primary} />}
+          </View>
+          <Pressable onPress={useGps} accessibilityRole="button" style={({ pressed }) => [styles.gpsBtn, pressed && { opacity: 0.85 }]}>
+            {locating ? <ActivityIndicator color={colors.primary} /> : <Icon name="crosshairs-gps" size={20} color={colors.primary} />}
+            <Text style={styles.gpsText}>{ui.use_location}</Text>
+          </Pressable>
+          {gpsMsg && (
+            <View style={styles.notice}>
+              <Icon name="information-outline" size={18} color={colors.caution} />
+              <Text style={styles.noticeText}>{gpsMsg}</Text>
+            </View>
+          )}
+          <View style={styles.searchBox}>
+            <Icon name="magnify" size={20} color={colors.muted} />
+            <TextInput value={query} onChangeText={setQuery} placeholder={ui.find_place} placeholderTextColor={colors.faint} style={styles.searchInput} />
+            {searching && <ActivityIndicator color={colors.muted} />}
+          </View>
+          {results.map((p) => (
             <Pressable
-              key={c.id}
-              onPress={() => setCrop(c)}
-              accessibilityRole="button"
-              accessibilityLabel={c.name}
-              style={[styles.cropTile, crop?.id === c.id && styles.active]}
+              key={`${p.lat},${p.lon}`}
+              style={({ pressed }) => [styles.result, pressed && { backgroundColor: colors.surfaceAlt }]}
+              onPress={() => {
+                setPlace({ name: p.name, lat: p.lat, lon: p.lon });
+                setUserPickedCrop(false);
+                setQuery("");
+                setResults([]);
+              }}
             >
-              <Text style={styles.cropIcon}>{c.icon}</Text>
-              <Text style={styles.cropName} numberOfLines={2}>{c.name}</Text>
+              <Text style={styles.resultName}>{p.name}</Text>
+              <Text style={styles.resultMeta}>{[p.district, p.state].filter(Boolean).join(", ")}</Text>
             </Pressable>
           ))}
-        </View>
-      </Section>
+        </Card>
 
-      <Section icon="📅" title={ui.sowing_date}>
-        <View style={styles.row}>
-          {SOWN.map((d) => (
-            <Chip key={d} active={sown === d} onPress={() => setSown(d)} icon="🌱" label={`${d}`} />
-          ))}
-          <Chip active={sown === null} onPress={() => setSown(null)} icon="❓" label="" />
-        </View>
-      </Section>
+        <Card>
+          <Label icon="sprout-outline">{region ? `${ui.crops_here} · ${region.state}` : ui.crop}</Label>
+          <View style={styles.cropGrid}>
+            {(suggested.length ? suggested : crops.slice(0, 8)).map((c) => (
+              <CropTile key={c.id} crop={c} active={crop?.id === c.id} onPress={() => pick(c)} />
+            ))}
+          </View>
+          <Pressable onPress={() => setShowAll((v) => !v)} style={styles.moreBtn} accessibilityRole="button">
+            <Text style={styles.moreText}>{ui.all_crops} ({crops.length})</Text>
+            <Icon name={showAll ? "chevron-up" : "chevron-down"} size={20} color={colors.primary} />
+          </Pressable>
+          {showAll && (
+            <>
+              <View style={styles.searchBox}>
+                <Icon name="magnify" size={20} color={colors.muted} />
+                <TextInput value={cropQuery} onChangeText={setCropQuery} placeholder={ui.search_crops} placeholderTextColor={colors.faint} style={styles.searchInput} />
+              </View>
+              <View style={styles.cropGrid}>
+                {filtered.map((c) => <CropTile key={c.id} crop={c} active={crop?.id === c.id} onPress={() => pick(c)} />)}
+              </View>
+            </>
+          )}
+        </Card>
 
-      <Section icon="🔌" title={ui.power_hours}>
-        <View style={styles.row}>
-          {POWER.map((p) => (
-            <Chip key={p.key} active={power === p.key} onPress={() => setPower(p.key)} icon={p.icon} label={p.label} />
-          ))}
-        </View>
-        <View style={styles.row}>
-          {PUMPS.map((p) => (
-            <Chip key={p.key} active={pump === p.key} onPress={() => setPump(p.key)} icon={p.icon} label={p.label} />
-          ))}
-        </View>
-      </Section>
+        <Card>
+          <Label icon="calendar-blank-outline">{ui.sowing_date} · {ui.days_sown}</Label>
+          <View style={styles.row}>
+            {SOWN.map((d) => <Chip key={d} label={`${d}`} active={sown === d} onPress={() => setSown(d)} />)}
+            <Chip label="?" active={sown === null} onPress={() => setSown(null)} />
+          </View>
+        </Card>
 
-      <Section icon="🙂">
-        <TextInput value={name} onChangeText={setName} placeholder="Name / नाम" style={styles.input} />
-      </Section>
+        <Card>
+          <Label icon="transmission-tower">{ui.power_hours}</Label>
+          <View style={styles.row}>
+            {POWER.map((p) => (
+              <Chip key={p.key} icon={p.icon} label={p.label ?? ui.any_time} active={power === p.key} onPress={() => setPower(p.key)} />
+            ))}
+          </View>
+          <View style={styles.row}>
+            {PUMPS.map((p) => (
+              <Chip key={p.key} icon={p.icon} label={ui[`pump_${p.key}`]} active={pump === p.key} onPress={() => setPump(p.key)} />
+            ))}
+          </View>
+        </Card>
 
-      <Pressable
-        disabled={!crop}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.cta, (!crop || pressed) && { opacity: 0.7 }]}
-        onPress={() =>
-          crop &&
-          onDone({
-            place: place.name, lat: place.lat, lon: place.lon, crop, sownDaysAgo: sown,
-            power: POWER.find((p) => p.key === power)?.slots ?? null, pump, name: name.trim(),
-          })
-        }
-      >
-        <Text style={styles.ctaText}>🌙 {ui.check}</Text>
-      </Pressable>
-    </ScrollView>
-  );
-}
+        <Card>
+          <Label icon="account-outline">Name / नाम</Label>
+          <TextInput value={name} onChangeText={setName} placeholder="Suresh" placeholderTextColor={colors.faint} style={styles.input} />
+        </Card>
 
-function Section({ icon, title, children }: { icon: string; title?: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Text style={styles.h2}>{icon} {title ?? ""}</Text>
-      {children}
+        <PrimaryButton
+          icon="weather-night"
+          label={ui.check}
+          disabled={!crop}
+          onPress={() =>
+            crop &&
+            onDone({
+              place: placeLine, lat: place.lat, lon: place.lon, crop, sownDaysAgo: sown,
+              power: POWER.find((p) => p.key === power)?.slots ?? null, pump, name: name.trim(),
+            })
+          }
+        />
+        <View style={{ height: 32 }} />
+      </ScrollView>
     </View>
   );
 }
 
-function Chip({ active, onPress, icon, label }: { active: boolean; onPress: () => void; icon?: string; label: string }) {
+function CropTile({ crop, active, onPress }: { crop: Crop; active: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={[styles.chip, active && styles.active]}>
-      <Text style={styles.chipText}>{icon ? `${icon} ` : ""}{label}</Text>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={crop.name}
+      accessibilityState={{ selected: active }}
+      style={({ pressed }) => [styles.tile, active && styles.tileActive, pressed && { opacity: 0.85 }]}
+    >
+      <CropPhoto id={crop.id} name={crop.name} size={104} />
+      <Text style={[styles.tileName, active && { color: colors.primary, fontWeight: "700" }]} numberOfLines={1}>{crop.name}</Text>
+      {active && (
+        <View style={styles.check}><Icon name="check" size={14} color="#fff" /></View>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { padding: 16, gap: 14, maxWidth: 820, alignSelf: "center", width: "100%" },
-  back: { fontSize: 16, color: colors.brand, paddingVertical: 6 },
-  h1: { fontSize: 26, fontWeight: "800", color: colors.ink },
-  h2: { fontSize: 18, fontWeight: "700", color: colors.ink, marginBottom: 8 },
-  section: { backgroundColor: colors.card, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: colors.line },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 6 },
-  chip: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, borderWidth: 2, borderColor: colors.line, backgroundColor: "#FFFDF9" },
-  chipText: { fontSize: 15, color: colors.ink },
-  active: { borderColor: colors.brand, backgroundColor: "#E6EEF6" },
-  cropTile: { width: 92, height: 92, borderRadius: 14, borderWidth: 2, borderColor: colors.line, alignItems: "center", justifyContent: "center", padding: 4, backgroundColor: "#FFFDF9" },
-  cropIcon: { fontSize: 32 },
-  cropName: { fontSize: 12, textAlign: "center", color: colors.ink },
-  hint: { fontSize: 12, color: colors.muted },
-  error: { color: colors.red },
-  input: { borderWidth: 2, borderColor: colors.line, borderRadius: 12, padding: 12, fontSize: 18, backgroundColor: "#FFFDF9" },
-  cta: { backgroundColor: colors.brand, borderRadius: 18, paddingVertical: 18, alignItems: "center", marginBottom: 40 },
-  ctaText: { color: "white", fontSize: 22, fontWeight: "800" },
+  langTag: { fontSize: 14, color: colors.muted },
+  h1: { fontSize: 26, fontWeight: "700", color: colors.ink },
+  placeNow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  placeName: { fontSize: 18, fontWeight: "600", color: colors.ink },
+  placeMeta: { fontSize: 13, color: colors.muted, marginTop: 2 },
+  gpsBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 12,
+    borderRadius: radius.md, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primarySoft,
+  },
+  gpsText: { color: colors.primary, fontWeight: "600", fontSize: 16 },
+  notice: { flexDirection: "row", gap: 8, padding: 10, borderRadius: radius.sm, backgroundColor: colors.cautionSoft },
+  noticeText: { flex: 1, color: colors.ink, fontSize: 14, lineHeight: 20 },
+  searchBox: {
+    flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: colors.line,
+    borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.surfaceAlt,
+  },
+  searchInput: { flex: 1, paddingVertical: 12, fontSize: 16, color: colors.ink },
+  result: { paddingVertical: 10, paddingHorizontal: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  resultName: { fontSize: 16, color: colors.ink, fontWeight: "500" },
+  resultMeta: { fontSize: 13, color: colors.muted },
+  cropGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  tile: { width: 116, padding: 6, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, gap: 6 },
+  tileActive: { borderColor: colors.primary, borderWidth: 2, padding: 5, backgroundColor: colors.primarySoft },
+  tileName: { fontSize: 14, color: colors.ink, textAlign: "center" },
+  check: {
+    position: "absolute", top: 10, right: 10, width: 22, height: 22, borderRadius: 11,
+    backgroundColor: colors.primary, alignItems: "center", justifyContent: "center",
+  },
+  moreBtn: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", paddingVertical: 4 },
+  moreText: { color: colors.primary, fontWeight: "600", fontSize: 15 },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  input: {
+    borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 12, fontSize: 17,
+    backgroundColor: colors.surfaceAlt, color: colors.ink,
+  },
 });

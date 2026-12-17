@@ -77,7 +77,32 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export const getLanguages = () => call<{ languages: Lang[] }>("/languages").then((r) => r.languages);
+export type Place = {
+  name: string;
+  district: string | null;
+  state: string | null;
+  state_code: string | null;
+  lat: number;
+  lon: number;
+  elevation: number | null;
+};
+
+export type Region = {
+  state_code: string;
+  state: string;
+  district: string | null;
+  place: string | null;
+  elevation: number | null;
+  hill: boolean;
+  suggested_crops: string[];
+  source: "osm" | "nearest";
+};
+
+export const searchPlaces = (q: string, lang: string) =>
+  call<{ places: Place[] }>(`/places?q=${encodeURIComponent(q)}&lang=${lang}`).then((r) => r.places);
+export const getRegion = (lat: number, lon: number) => call<Region>(`/region?lat=${lat}&lon=${lon}`);
+
+export const getLanguages =() => call<{ languages: Lang[] }>("/languages").then((r) => r.languages);
 export const getCrops = (lang: string) => call<{ crops: Crop[] }>(`/crops?lang=${lang}`).then((r) => r.crops);
 export const getAdvisory = (input: FieldInput) =>
   call<AdvisoryResponse>("/advisory", { method: "POST", body: JSON.stringify(input) });

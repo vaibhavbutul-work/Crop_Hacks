@@ -19,7 +19,7 @@ languages, and they ignore the farmer's crop, its growth stage, and the hours th
 | ⏰ **Wake-up at the critical hour** | On red nights a "Jaago" alert comes about 15 minutes before smoke is needed. |
 | 👥 **Learns from villagers** | Farmers' one-tap morning reply ("frost came / didn't") builds a per-village correction. Coarse weather models run warm on clear calm nights, and this fixes it. |
 | 🗣️ **13 languages, built for farmers who can't read** | Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam, Punjabi, Assamese, English. Big icons, colors, and a 🔊 Listen button using the phone's own voices. |
-| 🇮🇳 **All of India, any crop** | Any GPS point. 41 crops with stage-wise critical temperatures, plus an AI fallback for any other crop. Hills (Nilgiris, Munnar, Kashmir, Himachal, North-East) included. |
+| 🇮🇳 **All of India, any crop** | GPS or village search. The app detects the state and elevation and shows the crops actually grown there first (e.g. mustard in Rajasthan, tea in the Nilgiris, apple in Shimla), with all 41 crops one tap away and an AI fallback for any other crop. |
 
 ## Proof on a real night: Sikar, Rajasthan, 15 January 2023 (cold wave)
 Replay mode runs the full system on ERA5 reanalysis weather for a past night:
@@ -48,7 +48,7 @@ Amplify Hosting, Cognito. Everything is defined in [`infra/template.yaml`](infra
 ```bash
 # backend (Python 3.12, no dependencies beyond the standard library)
 cd backend
-python -m pytest -q          # 57 tests
+python -m pytest -q          # 63 tests
 python local_server.py       # http://localhost:8787
 
 # app
@@ -66,7 +66,10 @@ sam deploy --guided
 
 ## Data sources
 - [Open-Meteo](https://open-meteo.com/) forecast, ensemble (ECMWF IFS 0.25°, GFS) and historical (ERA5) APIs, CC BY 4.0.
+- Place search: Open-Meteo geocoding (GeoNames). State lookup: OpenStreetMap Nominatim, with an offline fallback.
+- Crop photos: Wikimedia Commons under free licences. Authors and licences are in [`app/assets/crops/CREDITS.md`](app/assets/crops/CREDITS.md); [`tools/fetch_crop_photos.py`](tools/fetch_crop_photos.py) re-creates them.
 - Crop critical temperatures: v1 values compiled from general agronomy literature. **To be validated against ICAR / KVK advisories.**
+- State-wise crop lists: compiled from general agricultural knowledge; to be checked against state agriculture department data.
 - Translations other than English and Hindi are drafts awaiting native-speaker review.
 
 ## Limitations (honest list)
