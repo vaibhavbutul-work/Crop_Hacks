@@ -69,7 +69,8 @@ sam deploy --guided
 - Place search: Open-Meteo geocoding (GeoNames). State lookup: OpenStreetMap Nominatim, with an offline fallback.
 - Crop photos: Wikimedia Commons under free licences. Authors and licences are in [`app/assets/crops/CREDITS.md`](app/assets/crops/CREDITS.md); [`tools/fetch_crop_photos.py`](tools/fetch_crop_photos.py) re-creates them.
 - Crop critical temperatures: v1 values compiled from general agronomy literature. **To be validated against ICAR / KVK advisories.**
-- State-wise crop lists: compiled from general agricultural knowledge; to be checked against state agriculture department data.
+- Crops grown at a place: **official district-level area sown** from *Crop-wise Area, Production & Yield*, Directorate of Economics & Statistics, Ministry of Agriculture & Farmers Welfare, Govt. of India, via the [India Data Portal](https://indiadataportal.com/) (Open Data Commons Attribution License). We rank crops by average area over the latest five crop years (2018-19 to 2022-23) for the current season (rabi or kharif). [`tools/build_region_crops.py`](tools/build_region_crops.py) rebuilds `backend/paala/data/region_crops.json` from the CSV. Hill orchards and plantations, plus crops the series does not track (cumin, fenugreek, …), come from a smaller curated list and are labelled as such.
+- Approximate location when GPS fails: city-level IP lookup via ipapi.co, only ever offered for the farmer to confirm.
 - Translations other than English and Hindi are drafts awaiting native-speaker review.
 
 ## Limitations (honest list)
