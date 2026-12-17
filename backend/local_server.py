@@ -17,7 +17,7 @@ class Handler(BaseHTTPRequestHandler):
         event = {
             "rawPath": url.path,
             "queryStringParameters": dict(parse_qsl(url.query)),
-            "requestContext": {"http": {"method": method}},
+            "requestContext": {"http": {"method": method, "sourceIp": self.client_address[0]}},
             "body": self.rfile.read(length).decode("utf-8") if length else None,
         }
         result = lambda_handler(event)

@@ -96,7 +96,18 @@ export type Region = {
   hill: boolean;
   suggested_crops: string[];
   source: "osm" | "nearest";
+  crop_data: {
+    season: "rabi" | "kharif";
+    scope: "district" | "state" | "curated";
+    matched_district: string | null;
+    years: [string, string] | null;
+    source: string;
+    crops: { id: string; source: "official" | "curated"; ha: number | null }[];
+  };
 };
+
+export type Approximate = { lat: number; lon: number; city: string | null; state: string | null; approximate: true };
+export const getApproximate = () => call<{ approximate: Approximate | null }>("/locate").then((r) => r.approximate);
 
 export const searchPlaces = (q: string, lang: string) =>
   call<{ places: Place[] }>(`/places?q=${encodeURIComponent(q)}&lang=${lang}`).then((r) => r.places);

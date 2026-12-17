@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { getRegion, searchPlaces, type Crop, type FieldInput, type Lang, type Place, type PowerSlot, type Region } from "../api";
+import { getApproximate, getRegion, searchPlaces, type Approximate, type Crop, type FieldInput, type Lang, type Place, type PowerSlot, type Region } from "../api";
 import { getPosition, GPS_HELP } from "../location";
 import { colors, radius } from "../theme";
 import { Card, Chip, CropPhoto, Header, Icon, Label, PrimaryButton, type IconName } from "../ui";
@@ -51,6 +51,8 @@ export default function FieldScreen({ lang, crops, initial, onDone, onBack }: Pr
 
   const [locating, setLocating] = useState(false);
   const [gpsMsg, setGpsMsg] = useState<string | null>(null);
+  const [gpsDetail, setGpsDetail] = useState<string | null>(null);
+  const [approx, setApprox] = useState<Approximate | null>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Place[]>([]);
   const [searching, setSearching] = useState(false);
@@ -85,20 +87,37 @@ export default function FieldScreen({ lang, crops, initial, onDone, onBack }: Pr
   async function useGps() {
     setLocating(true);
     setGpsMsg(null);
+    setGpsDetail(null);
+    setApprox(null);
     const r = await getPosition();
-    setLocating(false);
     if (r.ok) {
+      setLocating(false);
       setPlace({ name: ui.use_location, lat: +r.lat.toFixed(3), lon: +r.lon.toFixed(3) });
       setUserPickedCrop(false);
-    } else {
-      setGpsMsg(GPS_HELP[r.reason]);
+      return;
     }
+    setGpsMsg(GPS_HELP[r.reason]);
+    setGpsDetail(r.detail ?? null);
+    // Offer (never auto-apply) a city-level guess from the internet connection.
+    setApprox(await getApproximate().catch(() => null));
+    setLocating(false);
   }
 
   const suggested = useMemo(
-    () => (region?.suggested_crops ?? []).map((id) => crops.find((c) => c.id === id)).filter(Boolean) as Crop[],
+    () =>
+      (region?.crop_data?.crops ?? [])
+        .map((s) => ({ crop: crops.find((c) => c.id === s.id), ha: s.ha }))
+        .filter((x): x is { crop: Crop; ha: number | null } => Boolean(x.crop)),
     [region, crops],
   );
+  const data = region?.crop_data;
+  const sourceLine = data
+    ? data.scope === "curated"
+      ? "Common crops for this area (curated list)"
+      : `Area sown, ${data.scope === "district" ? `${data.matched_district} district` : region?.state}, ${data.season} season · ` +
+        `Govt. of India crop statistics (DES) ${data.years?.[0] ?? ""} to ${data.years?.[1] ?? ""}` +
+        (region?.hill ? " · hill orchards & plantations added first" : "")
+    : null;
   const filtered = useMemo(() => {
     const q = cropQuery.trim().toLowerCase();
     return q ? crops.filter((c) => c.name.toLowerCase().includes(q) || c.id.includes(q)) : crops;
@@ -139,7 +158,32 @@ export default function FieldScreen({ lang, crops, initial, onDone, onBack }: Pr
           {gpsMsg && (
             <View style={styles.notice}>
               <Icon name="information-outline" size={18} color={colors.caution} />
-              <Text style={styles.noticeText}>{gpsMsg}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.noticeText}>{gpsMsg}</Text>
+                {gpsDetail && <Text style={styles.noticeDetail}>{gpsDetail}</Text>}
+              </View>
+            </View>
+          )}
+          {approx && (
+            <View style={styles.approx}>
+              <Icon name="map-marker-question-outline" size={22} color={colors.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.approxTitle}>Near {[approx.city, approx.state].filter(Boolean).join(", ")}?</Text>
+                <Text style={styles.approxSub}>Rough guess from your internet connection. It can be far off, so please confirm.</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.approxBtn, pressed && { opacity: 0.85 }]}
+                onPress={() => {
+                  setPlace({ name: approx.city ?? ui.use_location, lat: approx.lat, lon: approx.lon });
+                  setUserPickedCrop(false);
+                  setApprox(null);
+                  setGpsMsg(null);
+                  setGpsDetail(null);
+                }}
+              >
+                <Text style={styles.approxBtnText}>{ui.yes}</Text>
+              </Pressable>
             </View>
           )}
           <View style={styles.searchBox}>
@@ -166,9 +210,11 @@ export default function FieldScreen({ lang, crops, initial, onDone, onBack }: Pr
 
         <Card>
           <Label icon="sprout-outline">{region ? `${ui.crops_here} · ${region.state}` : ui.crop}</Label>
+          {sourceLine && <Text style={styles.sourceLine}>{sourceLine}</Text>}
           <View style={styles.cropGrid}>
-            {(suggested.length ? suggested : crops.slice(0, 8)).map((c) => (
-              <CropTile key={c.id} crop={c} active={crop?.id === c.id} onPress={() => pick(c)} />
+            {!region && <ActivityIndicator color={colors.primary} />}
+            {suggested.map(({ crop: c, ha }) => (
+              <CropTile key={c.id} crop={c} ha={ha} active={crop?.id === c.id} onPress={() => pick(c)} />
             ))}
           </View>
           <Pressable onPress={() => setShowAll((v) => !v)} style={styles.moreBtn} accessibilityRole="button">
@@ -233,7 +279,13 @@ export default function FieldScreen({ lang, crops, initial, onDone, onBack }: Pr
   );
 }
 
-function CropTile({ crop, active, onPress }: { crop: Crop; active: boolean; onPress: () => void }) {
+function formatHa(ha: number) {
+  if (ha >= 100000) return `${(ha / 100000).toFixed(1)} lakh ha`;
+  if (ha >= 1000) return `${Math.round(ha / 1000)}k ha`;
+  return `${ha} ha`;
+}
+
+function CropTile({ crop, ha, active, onPress }: { crop: Crop; ha?: number | null; active: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
@@ -244,6 +296,7 @@ function CropTile({ crop, active, onPress }: { crop: Crop; active: boolean; onPr
     >
       <CropPhoto id={crop.id} name={crop.name} size={104} />
       <Text style={[styles.tileName, active && { color: colors.primary, fontWeight: "700" }]} numberOfLines={1}>{crop.name}</Text>
+      {ha ? <Text style={styles.tileHa}>{formatHa(ha)}</Text> : null}
       {active && (
         <View style={styles.check}><Icon name="check" size={14} color="#fff" /></View>
       )}
@@ -277,6 +330,17 @@ const styles = StyleSheet.create({
   tile: { width: 116, padding: 6, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, gap: 6 },
   tileActive: { borderColor: colors.primary, borderWidth: 2, padding: 5, backgroundColor: colors.primarySoft },
   tileName: { fontSize: 14, color: colors.ink, textAlign: "center" },
+  tileHa: { fontSize: 11, color: colors.muted, textAlign: "center", marginTop: -4 },
+  sourceLine: { fontSize: 12, color: colors.muted, lineHeight: 17 },
+  noticeDetail: { fontSize: 12, color: colors.muted, marginTop: 4 },
+  approx: {
+    flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: radius.md,
+    borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surface,
+  },
+  approxTitle: { fontSize: 15, fontWeight: "600", color: colors.ink },
+  approxSub: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  approxBtn: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: radius.sm, backgroundColor: colors.primary },
+  approxBtnText: { color: "#fff", fontWeight: "700", fontSize: 15 },
   check: {
     position: "absolute", top: 10, right: 10, width: 22, height: 22, borderRadius: 11,
     backgroundColor: colors.primary, alignItems: "center", justifyContent: "center",

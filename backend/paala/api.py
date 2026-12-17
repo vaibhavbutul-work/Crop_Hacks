@@ -8,7 +8,8 @@ Routes
   GET  /languages
   GET  /crops?lang=hi
   GET  /places?q=fatehpur        village / town search inside India
-  GET  /region?lat=..&lon=..     state, elevation and the crops usually grown there
+  GET  /region?lat=..&lon=..     state, elevation and the crops usually grown there (official DES data)
+  GET  /locate                   approximate location from the caller's IP (offered to confirm, never auto-applied)
   POST /advisory   {lat, lon, crop, sowing_date?, area_acres?, pump?, power_slots?, lang?, name?}
   POST /replay     same body + {"date": "2023-01-16"}   (real past night, ERA5 reanalysis)
 """
@@ -120,6 +121,9 @@ def lambda_handler(event: dict, context=None) -> dict:  # noqa: ARG001
             return _resp(200, handle_crops(query.get("lang", "en")))
         if method == "GET" and path == "/places":
             return _resp(200, {"places": region.search_places(query.get("q", ""), query.get("lang", "en"))})
+        if method == "GET" and path == "/locate":
+            ip = event.get("requestContext", {}).get("http", {}).get("sourceIp")
+            return _resp(200, {"approximate": region.approximate_from_ip(ip)})
         if method == "GET" and path == "/region":
             try:
                 lat, lon = float(query["lat"]), float(query["lon"])
