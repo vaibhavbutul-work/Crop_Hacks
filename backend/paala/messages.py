@@ -26,7 +26,7 @@ def load() -> dict:
 def languages() -> list[dict]:
     return [
         {"code": code, "native": l["native"], "english": l["english"], "rtl": l["rtl"],
-         "voice": bool(l.get("polly_voice")), "speech_input": bool(l.get("transcribe"))}
+         "voice": bool(l.get("polly_voice")), "speech_input": bool(l.get("transcribe")), "ui": l["ui"]}
         for code, l in load().items()
     ]
 

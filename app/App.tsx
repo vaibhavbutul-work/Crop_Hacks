@@ -1,20 +1,120 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from "expo-status-bar";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+
+import { API_URL, getAdvisory, getCrops, getLanguages, getReplay, type AdvisoryResponse, type Crop, type FieldInput, type Lang } from "./src/api";
+import FieldScreen, { type FieldSetup } from "./src/screens/FieldScreen";
+import LanguageScreen from "./src/screens/LanguageScreen";
+import TonightScreen, { type Mode } from "./src/screens/TonightScreen";
+import { colors } from "./src/theme";
+
+// Replay: a real cold-wave night (ERA5 reanalysis) used for demos when no frost is forecast.
+const REPLAY_NIGHT = "2023-01-15";
+const LEARNED_CORRECTION_C = 1.5;
+
+type Screen = "language" | "field" | "tonight";
+
+function isoDaysBefore(night: string, days: number) {
+  const d = new Date(`${night}T12:00:00`);
+  d.setDate(d.getDate() - days);
+  return d.toISOString().slice(0, 10);
+}
+
+function tonightIso() {
+  const now = new Date();
+  if (now.getHours() < 9) now.setDate(now.getDate() - 1);
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
 
 export default function App() {
+  const [screen, setScreen] = useState<Screen>("language");
+  const [languages, setLanguages] = useState<Lang[]>([]);
+  const [lang, setLang] = useState<Lang | null>(null);
+  const [crops, setCrops] = useState<Crop[]>([]);
+  const [field, setField] = useState<FieldSetup | null>(null);
+  const [mode, setMode] = useState<Mode>({ replay: false, learned: false });
+  const [data, setData] = useState<AdvisoryResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [bootError, setBootError] = useState<string | null>(null);
+
+  const boot = useCallback(() => {
+    setBootError(null);
+    getLanguages().then(setLanguages).catch((e) => setBootError(String(e?.message ?? e)));
+  }, []);
+  useEffect(boot, [boot]);
+
+  useEffect(() => {
+    if (lang) getCrops(lang.code).then(setCrops).catch((e) => setBootError(String(e?.message ?? e)));
+  }, [lang]);
+
+  const load = useCallback(async () => {
+    if (!field || !lang) return;
+    const night = mode.replay ? REPLAY_NIGHT : tonightIso();
+    const input: FieldInput = {
+      lat: field.lat,
+      lon: field.lon,
+      crop: field.crop.id,
+      sowing_date: field.sownDaysAgo == null ? null : isoDaysBefore(night, field.sownDaysAgo),
+      pump: field.pump,
+      power_slots: field.power,
+      correction_c: mode.replay && mode.learned ? LEARNED_CORRECTION_C : 0,
+      lang: lang.code,
+      name: field.name || undefined,
+    };
+    setLoading(true);
+    setError(null);
+    try {
+      setData(mode.replay ? await getReplay({ ...input, date: REPLAY_NIGHT }) : await getAdvisory(input));
+    } catch (e) {
+      setData(null);
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [field, lang, mode]);
+
+  useEffect(() => {
+    if (screen === "tonight") void load();
+  }, [screen, load]);
+
+  let body: React.ReactNode;
+  if (bootError) {
+    body = (
+      <View style={styles.center}>
+        <Text style={styles.err}>⚠️ {bootError}</Text>
+        <Text style={styles.hint}>API: {API_URL}</Text>
+        <Pressable style={styles.retry} onPress={boot}><Text style={{ fontSize: 22 }}>🔄</Text></Pressable>
+      </View>
+    );
+  } else if (!languages.length) {
+    body = <View style={styles.center}><ActivityIndicator size="large" /></View>;
+  } else if (screen === "language" || !lang) {
+    body = <LanguageScreen languages={languages} onPick={(l) => { setLang(l); setScreen("field"); }} />;
+  } else if (screen === "field") {
+    body = crops.length ? (
+      <FieldScreen lang={lang} crops={crops} initial={field ?? undefined} onBack={() => setScreen("language")}
+        onDone={(f) => { setField(f); setScreen("tonight"); }} />
+    ) : <View style={styles.center}><ActivityIndicator size="large" /></View>;
+  } else {
+    body = (
+      <TonightScreen lang={lang} place={field?.place ?? ""} data={data} loading={loading} error={error}
+        mode={mode} onMode={setMode} onEdit={() => setScreen("field")} onRetry={load} />
+    );
+  }
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaView style={styles.root}>
+      <StatusBar style="dark" />
+      {body}
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  root: { flex: 1, backgroundColor: colors.bg },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 24 },
+  err: { color: colors.red, fontSize: 16, textAlign: "center" },
+  hint: { color: colors.muted },
+  retry: { padding: 12, borderRadius: 12, borderWidth: 2, borderColor: colors.line },
 });

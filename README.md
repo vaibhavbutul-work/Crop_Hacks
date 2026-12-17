@@ -1,0 +1,81 @@
+# 🛡️🌾 Paala Pehredaar: frost guard for every Indian farmer
+
+> Built for **WeMakeDevs Winter Hacks 2026** (Bharat Builds Tour × AWS Builder Center).
+> Theme: *make winter easier for someone*.
+
+A few frost (*paala*) nights each winter can wipe out a farmer's mustard, potato, chickpea or vegetables.
+Cheap protections (a light evening irrigation, smoke along the field edge) only work if they are done
+**on the right night, at the right hour**. Today's warnings are district-level, text-only, in one or two
+languages, and they ignore the farmer's crop, its growth stage, and the hours they actually have electricity.
+
+**Paala Pehredaar gives one clear decision every evening, in the farmer's own language, as voice and pictures:**
+*protect tonight or not, how, and exactly when.*
+
+## What makes it different
+| | |
+|---|---|
+| 🎯 **A decision, not a warning** | Frost *probability* from 30–50 ensemble forecast runs × crop-stage sensitivity × cost of protecting → "protect" or "sleep well". |
+| 🔌 **Fits the farmer's electricity slot** | Irrigation advice is scheduled inside the hours their pump actually has power (rotating farm-power shifts are often at night). |
+| ⏰ **Wake-up at the critical hour** | On red nights a "Jaago" alert comes about 15 minutes before smoke is needed. |
+| 👥 **Learns from villagers** | Farmers' one-tap morning reply ("frost came / didn't") builds a per-village correction. Coarse weather models run warm on clear calm nights, and this fixes it. |
+| 🗣️ **13 languages, built for farmers who can't read** | Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam, Punjabi, Assamese, English. Big icons, colors, and a 🔊 Listen button using the phone's own voices. |
+| 🇮🇳 **All of India, any crop** | Any GPS point. 41 crops with stage-wise critical temperatures, plus an AI fallback for any other crop. Hills (Nilgiris, Munnar, Kashmir, Himachal, North-East) included. |
+
+## Proof on a real night: Sikar, Rajasthan, 15 January 2023 (cold wave)
+Replay mode runs the full system on ERA5 reanalysis weather for a past night:
+
+| | Risk | Advice (mustard, flowering, power 10 PM–4 AM) |
+|---|---|---|
+| Raw model | 🟡 5/10 | Light irrigation 10:00–11:30 PM |
+| With village correction (+1.5 °C colder, learned from feedback) | 🔴 8/10 | Irrigate 10:00–11:30 PM, smoke at 5:30 AM, ⏰ wake-up 5:15 AM |
+
+## Architecture (AWS)
+```
+Expo app (Android + Web on Amplify)
+        │ HTTPS
+API Gateway (HTTP API) ──► Lambda: paala.api  ──► Open-Meteo forecast + ensemble + ERA5 archive
+                                    │
+                                    ├─ frost engine (leaf-temperature model, ensemble probability)
+                                    ├─ advisor (crop stage, cost vs loss, power-slot fitting)
+                                    ├─ messages (reviewed templates, 13 languages)
+                                    └─ Strands Agents + Amazon Bedrock (unknown-crop classification)
+```
+In progress: DynamoDB (fields, feedback, village corrections), EventBridge Scheduler + Step Functions
+(6 PM nightly run grouped by ~11 km forecast cell, 4 AM wake-up), Amazon Polly / Transcribe, SNS,
+Amplify Hosting, Cognito. Everything is defined in [`infra/template.yaml`](infra/template.yaml) (AWS SAM).
+
+## Run locally
+```bash
+# backend (Python 3.12, no dependencies beyond the standard library)
+cd backend
+python -m pytest -q          # 57 tests
+python local_server.py       # http://localhost:8787
+
+# app
+cd app
+npm install
+npx expo start --web         # or scan the QR code with Expo Go on Android
+```
+Set `EXPO_PUBLIC_API_URL` to point the app at a deployed API.
+
+## Deploy
+```bash
+sam build -t infra/template.yaml
+sam deploy --guided
+```
+
+## Data sources
+- [Open-Meteo](https://open-meteo.com/) forecast, ensemble (ECMWF IFS 0.25°, GFS) and historical (ERA5) APIs, CC BY 4.0.
+- Crop critical temperatures: v1 values compiled from general agronomy literature. **To be validated against ICAR / KVK advisories.**
+- Translations other than English and Hindi are drafts awaiting native-speaker review.
+
+## Limitations (honest list)
+- Forecast cells are ~9–25 km; low-lying fields can be colder. That is what the village correction is for.
+- The frost model is a physically-motivated heuristic, not a trained model, and it needs field validation.
+- Advice is decision support; farmers should follow local KVK guidance.
+
+## AI tools used
+Claude Code (Anthropic) was used as a coding assistant during the hackathon.
+
+## License
+MIT
