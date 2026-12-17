@@ -1,11 +1,11 @@
 // Paala Mitra: one volunteer registers farmers who have no smartphone and checks tonight for all of them.
 import * as Speech from "expo-speech";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import {
-  addFarmer, checkGroup, createGroup, getGroup, getRegion, removeFarmer,
-  type Crop, type Group, type GroupCheck, type GroupResult, type Lang, type Pump,
+  addFarmer, checkGroup, createGroup, getGroup, getRegion, notifyGroup, removeFarmer, updateFarmer,
+  type Crop, type Farmer, type Group, type GroupCheck, type GroupResult, type Lang, type NotifyResult, type Pump,
 } from "../api";
 import PictureCard from "../PictureCard";
 import PlacePicker, { type PickedPlace } from "../PlacePicker";
@@ -114,16 +114,16 @@ function StartGroup({ lang, startPlace, error, onOpen, onCreated }: {
       <Card>
         <Label icon="home-group">{ui.village}</Label>
         <Input value={village} onChangeText={setVillage} placeholder="Palsana" />
-        <Label icon="account-outline">{ui.name}</Label>
+        <Label icon="account-outline">{ui.your_name_volunteer}</Label>
         <Input value={volunteer} onChangeText={setVolunteer} placeholder="Sunita" />
         <ErrorText>{err}</ErrorText>
-        <PrimaryButton label={ui.save} icon="account-group-outline" disabled={saving || !village.trim() || !volunteer.trim()} onPress={create} />
+        <PrimaryButton label={ui.create_group} icon="account-group-outline" disabled={saving || !village.trim() || !volunteer.trim()} onPress={create} />
       </Card>
       <Card>
-        <Label icon="key-outline">Group code</Label>
+        <Text style={s.haveCode}>{ui.have_code}</Text>
         <View style={s.row}>
           <Input value={joinCode} onChangeText={(t) => setJoinCode(t.toUpperCase())} placeholder="ABC234" autoCapitalize="characters" style={{ flex: 1 }} />
-          <SecondaryButton label="Open" icon="arrow-right" disabled={joinCode.trim().length < 4} onPress={() => onOpen(joinCode.trim())} />
+          <SecondaryButton label={ui.open} icon="arrow-right" disabled={joinCode.trim().length < 4} onPress={() => onOpen(joinCode.trim())} />
         </View>
         <ErrorText>{error}</ErrorText>
       </Card>
@@ -137,7 +137,10 @@ function GroupView({ lang, languages, crops, group, onChange, onLeave, onSmoke }
 }) {
   const ui = lang.ui;
   const [adding, setAdding] = useState(group.farmers.length === 0);
+  const [editing, setEditing] = useState<Farmer | null>(null);
   const [replay, setReplay] = useState(false);
+  const [sent, setSent] = useState<NotifyResult | null>(null);
+  const [sending, setSending] = useState(false);
   const [check, setCheck] = useState<GroupCheck | null>(null);
   const [checking, setChecking] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -145,16 +148,39 @@ function GroupView({ lang, languages, crops, group, onChange, onLeave, onSmoke }
   const cropName = (id: string) => crops.find((c) => c.id === id)?.name ?? id;
   const langName = (code: string) => languages.find((l) => l.code === code)?.native ?? code;
 
-  async function runCheck() {
+  const modeBody = (r: boolean) => (r ? { date: REPLAY_NIGHT, correction_c: LEARNED_CORRECTION_C } : {});
+
+  async function runCheck(r: boolean) {
+    setReplay(r);
     setChecking(true);
     setErr(null);
+    setSent(null);
     try {
-      setCheck(await checkGroup(group.code, replay ? { date: REPLAY_NIGHT, correction_c: LEARNED_CORRECTION_C } : {}));
+      setCheck(await checkGroup(group.code, modeBody(r)));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
       setChecking(false);
     }
+  }
+
+  async function sendAll() {
+    setSending(true);
+    setErr(null);
+    try {
+      setSent(await notifyGroup(group.code, modeBody(replay)));
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function changed(f: Farmer) {
+    onChange({ ...group, farmers: group.farmers.map((x) => (x.id === f.id ? f : x)) });
+    setEditing(null);
+    setCheck(null);
+    setSent(null);
   }
 
   async function remove(id: string) {
@@ -186,14 +212,23 @@ function GroupView({ lang, languages, crops, group, onChange, onLeave, onSmoke }
               <Text style={s.farmerName}>{f.name}</Text>
               <Text style={s.farmerMeta}>
                 {cropName(f.crop)} · {f.sown_days != null ? `${f.sown_days} ${ui.days_sown}` : "?"} · {langName(f.lang)}
+                {f.phone ? ` · ${f.phone}` : ""}
               </Text>
             </View>
+            <Pressable onPress={() => { setAdding(false); setEditing(f); }} accessibilityRole="button" accessibilityLabel={`${ui.edit} ${f.name}`}
+              hitSlop={8} style={s.editBtn}>
+              <Icon name="pencil-outline" size={18} color={colors.primary} />
+              <Text style={s.editText}>{ui.edit}</Text>
+            </Pressable>
             <Pressable onPress={() => remove(f.id)} accessibilityRole="button" accessibilityLabel={`Remove ${f.name}`} hitSlop={10}>
               <Icon name="close" size={20} color={colors.faint} />
             </Pressable>
           </View>
         ))}
-        {adding ? (
+        {editing ? (
+          <AddFarmer key={editing.id} lang={lang} languages={languages} crops={crops} group={group} initial={editing}
+            onAdded={changed} onClose={() => setEditing(null)} />
+        ) : adding ? (
           <AddFarmer lang={lang} languages={languages} crops={crops} group={group}
             onAdded={(f) => { onChange({ ...group, farmers: [...group.farmers, f] }); setCheck(null); }} onClose={() => setAdding(false)} />
         ) : (
@@ -203,20 +238,31 @@ function GroupView({ lang, languages, crops, group, onChange, onLeave, onSmoke }
 
       {group.farmers.length > 0 && (
         <Card>
-          <View style={s.replayRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.replayTitle}>{replay ? "15 Jan 2023 cold wave (replay)" : ui.tonight}</Text>
-              <Text style={s.muted}>{replay ? "Real past night with this village's learned correction" : "Live forecast, 51 ensemble runs"}</Text>
+          <View style={s.checkRow}>
+            <View style={{ flex: 1, minWidth: 220 }}>
+              <PrimaryButton label={ui.check_all} icon="weather-night" disabled={checking} onPress={() => runCheck(false)} />
             </View>
-            <Switch value={replay} onValueChange={(v) => { setReplay(v); setCheck(null); }}
-              trackColor={{ true: colors.primary, false: colors.line }} thumbColor="#fff" />
+            <View style={{ flex: 1, minWidth: 220 }}>
+              <SecondaryButton label={ui.replay_demo} icon="history" disabled={checking} onPress={() => runCheck(true)} />
+            </View>
           </View>
-          <PrimaryButton label={ui.check_all} icon="weather-night" disabled={checking} onPress={runCheck} />
+          {check && (
+            <Text style={s.muted}>
+              {replay ? "Showing: 15 Jan 2023 cold wave, with this village's learned correction (+1.5 °C colder)" : "Showing: tonight's live forecast"}
+            </Text>
+          )}
           {checking && <ActivityIndicator color={colors.primary} />}
           <ErrorText>{err}</ErrorText>
         </Card>
       )}
 
+      {check && !checking && check.protect > 0 && (
+        <Card>
+          <PrimaryButton label={`${ui.send_all} (${check.protect})`} icon="send-outline" disabled={sending} onPress={sendAll} />
+          {sending && <ActivityIndicator color={colors.primary} />}
+          {sent && <SendResults lang={lang} sent={sent} />}
+        </Card>
+      )}
       {check && !checking && <CheckResults lang={lang} check={check} onCard={setCard}
         onSmoke={() => onSmoke({ code: group.code, village: group.village, lat: group.lat, lon: group.lon })} />}
 
@@ -232,15 +278,16 @@ function GroupView({ lang, languages, crops, group, onChange, onLeave, onSmoke }
   );
 }
 
-function AddFarmer({ lang, languages, crops, group, onAdded, onClose }: {
-  lang: Lang; languages: Lang[]; crops: Crop[]; group: Group; onAdded: (f: Group["farmers"][number]) => void; onClose: () => void;
+function AddFarmer({ lang, languages, crops, group, initial, onAdded, onClose }: {
+  lang: Lang; languages: Lang[]; crops: Crop[]; group: Group; initial?: Farmer; onAdded: (f: Farmer) => void; onClose: () => void;
 }) {
   const ui = lang.ui;
-  const [name, setName] = useState("");
-  const [crop, setCrop] = useState<string | null>(null);
-  const [sown, setSown] = useState<number | null>(60);
-  const [pump, setPump] = useState<Pump>("electric");
-  const [flang, setFlang] = useState(group.lang);
+  const [name, setName] = useState(initial?.name ?? "");
+  const [crop, setCrop] = useState<string | null>(initial?.crop ?? null);
+  const [sown, setSown] = useState<number | null>(initial ? initial.sown_days : 60);
+  const [pump, setPump] = useState<Pump>(initial?.pump ?? "electric");
+  const [flang, setFlang] = useState(initial?.lang ?? group.lang);
+  const [phone, setPhone] = useState(initial?.phone?.replace(/^\+91/, "") ?? "");
   const [local, setLocal] = useState<string[]>([]);
   const [cropQuery, setCropQuery] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -248,7 +295,7 @@ function AddFarmer({ lang, languages, crops, group, onAdded, onClose }: {
 
   useEffect(() => {
     getRegion(group.lat, group.lon).then((r) => {
-      setLocal(r.suggested_crops.slice(0, 8));
+      setLocal([...new Set([...(initial ? [initial.crop] : []), ...r.suggested_crops.slice(0, 8)])]);
       setCrop((c) => c ?? r.suggested_crops[0] ?? null);
     }).catch(() => setLocal(crops.slice(0, 8).map((c) => c.id)));
   }, [group.lat, group.lon, crops]);
@@ -264,9 +311,13 @@ function AddFarmer({ lang, languages, crops, group, onAdded, onClose }: {
     setSaving(true);
     setErr(null);
     try {
-      onAdded(await addFarmer(group.code, { name: name.trim(), crop, sown_days: sown, pump, lang: flang }));
-      setName("");
-      setCropQuery("");
+      const body = { name: name.trim(), crop, sown_days: sown, pump, lang: flang, phone: phone.trim() };
+      onAdded(initial ? await updateFarmer(group.code, initial.id, body) : await addFarmer(group.code, body));
+      if (!initial) {
+        setName("");
+        setPhone("");
+        setCropQuery("");
+      }
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -277,10 +328,15 @@ function AddFarmer({ lang, languages, crops, group, onAdded, onClose }: {
   return (
     <View style={s.addBox}>
       <View style={s.addHead}>
-        <Text style={s.addTitle}>{ui.add_farmer}</Text>
+        <Text style={s.addTitle}>{initial ? `${ui.edit}: ${initial.name}` : ui.add_farmer}</Text>
         <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close"><Icon name="close" size={20} color={colors.muted} /></Pressable>
       </View>
       <Input value={name} onChangeText={setName} placeholder={`${ui.name} (Ramesh)`} />
+      <View style={s.phoneRow}>
+        <Text style={s.phonePrefix}>+91</Text>
+        <Input value={phone} onChangeText={(t) => setPhone(t.replace(/[^\d ]/g, ""))} placeholder={`${ui.phone} (98290 12345)`}
+          keyboardType="phone-pad" maxLength={12} style={{ flex: 1 }} />
+      </View>
       <Text style={s.small}>{ui.crop}</Text>
       <View style={s.row}>
         {choices.map((c) => <Chip key={c.id} label={c.name} active={crop === c.id} onPress={() => setCrop(c.id)} />)}
@@ -338,9 +394,12 @@ function CheckResults({ lang, check, onCard, onSmoke }: { lang: Lang; check: Gro
         const risk = riskStyle[r.advisory.risk];
         const lead = r.message.sentences.find((x) => x.key.startsWith("risk_") || x.key === "no_frost_region")?.text ?? "";
         return (
-          <View key={r.farmer.id} style={[s.result, { borderLeftColor: risk.fg }]}>
+          <View key={r.farmer.id} style={[s.result, { borderLeftColor: risk.fg, backgroundColor: risk.bg, borderColor: risk.fg }]}>
             <View style={s.resultTop}>
-              <View style={[s.dot, { backgroundColor: risk.fg }]} />
+              <View style={[s.level, { backgroundColor: risk.fg }]}>
+                <Icon name={risk.icon} size={16} color="#fff" />
+                <Text style={s.levelText}>{levelLabel(ui, r.advisory.risk)}</Text>
+              </View>
               <Text style={s.resultName}>{r.farmer.name}</Text>
               <Text style={s.resultCrop}>· {r.crop_name}</Text>
               <View style={{ flex: 1 }} />
@@ -368,6 +427,61 @@ function CheckResults({ lang, check, onCard, onSmoke }: { lang: Lang; check: Gro
         );
       })}
     </>
+  );
+}
+
+export function levelLabel(ui: Record<string, string>, risk: string) {
+  return risk === "red" ? ui.level_red : risk === "yellow" ? ui.level_yellow : ui.level_green;
+}
+
+const STATUS_TEXT: Record<string, string> = {
+  sent: "Sent automatically", already_sent: "Already sent tonight", failed: "Sending failed",
+};
+
+function SendResults({ lang, sent }: { lang: Lang; sent: NotifyResult }) {
+  const ui = lang.ui;
+  const auto = sent.automatic.length > 0;
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={[s.sendNote, { backgroundColor: auto ? colors.safeSoft : colors.cautionSoft }]}>
+        <Icon name={auto ? "check-circle-outline" : "information-outline"} size={20} color={auto ? colors.safe : colors.caution} />
+        <Text style={s.sendNoteText}>
+          {auto
+            ? `Sent automatically by ${sent.automatic.join(" and ").toUpperCase()} to every farmer with a number.`
+            : "Automatic SMS and WhatsApp start once the AWS account is active. For now, tap WhatsApp or SMS for each farmer: the message is already typed, you only press send."}
+        </Text>
+      </View>
+      {sent.messages.map((m) => {
+        const risk = riskStyle[m.risk];
+        return (
+          <View key={m.farmer_id} style={s.sendRow}>
+            <View style={[s.dotSmall, { backgroundColor: risk.fg }]} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.farmerName}>{m.name}</Text>
+              <Text style={s.farmerMeta}>
+                {m.phone ?? `No ${ui.phone.toLowerCase()}`}
+                {m.deliveries.map((d) => ` · ${d.channel.toUpperCase()}: ${STATUS_TEXT[d.status] ?? d.status}`).join("")}
+              </Text>
+            </View>
+            {m.links && (
+              <>
+                <Pressable onPress={() => Linking.openURL(m.links!.whatsapp)} accessibilityRole="link" accessibilityLabel={`WhatsApp ${m.name}`} style={[s.chan, { backgroundColor: "#1F7A4D" }]}>
+                  <Icon name="whatsapp" size={18} color="#fff" />
+                  <Text style={s.chanText}>WhatsApp</Text>
+                </Pressable>
+                <Pressable onPress={() => Linking.openURL(m.links!.sms)} accessibilityRole="link" accessibilityLabel={`SMS ${m.name}`} style={[s.chan, { backgroundColor: colors.night }]}>
+                  <Icon name="message-text-outline" size={18} color="#fff" />
+                  <Text style={s.chanText}>SMS</Text>
+                </Pressable>
+              </>
+            )}
+          </View>
+        );
+      })}
+      {sent.without_phone.length > 0 && (
+        <Text style={s.muted}>Add a {ui.phone.toLowerCase()} to message: {sent.without_phone.join(", ")} (tap {ui.edit}).</Text>
+      )}
+    </View>
   );
 }
 
@@ -428,5 +542,22 @@ const s = StyleSheet.create({
   },
   actText: { fontSize: 14, fontWeight: "600", color: colors.primary },
   leave: { alignSelf: "center", padding: 8 },
+  haveCode: { fontSize: 15, fontWeight: "600", color: colors.ink },
+  editBtn: {
+    flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 6, paddingHorizontal: 10,
+    borderRadius: radius.sm, borderWidth: 1, borderColor: colors.primary, marginRight: 6,
+  },
+  editText: { color: colors.primary, fontWeight: "600", fontSize: 14 },
+  phoneRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  phonePrefix: { fontSize: 17, color: colors.muted, fontWeight: "600" },
+  checkRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  level: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 3, paddingHorizontal: 8, borderRadius: 999 },
+  levelText: { color: "#fff", fontWeight: "700", fontSize: 13 },
+  sendNote: { flexDirection: "row", gap: 8, padding: 10, borderRadius: radius.sm },
+  sendNoteText: { flex: 1, fontSize: 14, color: colors.ink, lineHeight: 20 },
+  sendRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexWrap: "wrap" },
+  dotSmall: { width: 10, height: 10, borderRadius: 5 },
+  chan: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: radius.sm },
+  chanText: { color: "#fff", fontWeight: "700", fontSize: 14 },
   leaveText: { color: colors.muted, textDecorationLine: "underline", fontSize: 14 },
 });

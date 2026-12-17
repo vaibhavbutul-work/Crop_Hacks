@@ -130,7 +130,7 @@ export const getCardSvg = (body: { advisory: Advisory; message: Message; crop_na
 export type Pump = NonNullable<FieldInput["pump"]>;
 export type Farmer = {
   id: string; name: string; crop: string; sown_days: number | null; registered_on: string;
-  pump: Pump; area_acres: number; lang: string; phone: string | null; created_at: string;
+  pump: Pump; area_acres: number; lang: string; phone: string | null; created_at: string; updated_at?: string;
 };
 export type Group = { code: string; village: string; volunteer: string; lat: number; lon: number; lang: string; created_at: string; farmers: Farmer[] };
 export type GroupResult = { farmer: Farmer; crop_name: string; advisory: Advisory; message: Message };
@@ -143,12 +143,29 @@ export type GroupCheck = {
 export const createGroup = (b: { village: string; volunteer: string; lat: number; lon: number; lang: string }) =>
   call<Group>("/groups", { method: "POST", body: JSON.stringify(b) });
 export const getGroup = (code: string) => call<Group>(`/groups/${encodeURIComponent(code)}`);
-export const addFarmer = (code: string, b: { name: string; crop: string; sown_days: number | null; pump: Pump; lang: string; area_acres?: number }) =>
+export const addFarmer = (code: string, b: FarmerInput) =>
   call<Farmer>(`/groups/${encodeURIComponent(code)}/farmers`, { method: "POST", body: JSON.stringify(b) });
+export type FarmerInput = { name: string; crop: string; sown_days: number | null; pump: Pump; lang: string; phone?: string; area_acres?: number };
+export const updateFarmer = (code: string, id: string, b: Partial<FarmerInput>) =>
+  call<Farmer>(`/groups/${encodeURIComponent(code)}/farmers/${encodeURIComponent(id)}`, { method: "POST", body: JSON.stringify(b) });
 export const removeFarmer = (code: string, id: string) =>
   call<{ ok: boolean }>(`/groups/${encodeURIComponent(code)}/farmers/${encodeURIComponent(id)}`, { method: "DELETE" });
 export const checkGroup = (code: string, b: { date?: string; correction_c?: number } = {}) =>
   call<GroupCheck>(`/groups/${encodeURIComponent(code)}/check`, { method: "POST", body: JSON.stringify(b) });
+
+export type NotifyResult = {
+  night_of: string;
+  automatic: ("sms" | "whatsapp")[];
+  counts: Record<Advisory["risk"], number>;
+  without_phone: string[];
+  messages: {
+    farmer_id: string; name: string; risk: Advisory["risk"]; lang: string; text: string; phone: string | null;
+    links?: { whatsapp: string; sms: string };
+    deliveries: { channel: string; status: string; error?: string }[];
+  }[];
+};
+export const notifyGroup = (code: string, b: { date?: string; correction_c?: number; only_at_risk?: boolean } = {}) =>
+  call<NotifyResult>(`/groups/${encodeURIComponent(code)}/notify`, { method: "POST", body: JSON.stringify(b) });
 
 // ---------------------------------------------------------------- Saanjha Dhuaan (shared smoke night)
 
@@ -180,6 +197,7 @@ export type DamageRecord = {
   };
   labels: Record<string, string>;
   labels_en: Record<string, string>;
+  photos: { id: string; url: string; content_type: string; bytes: number; uploaded_at: string; taken_at: string | null; lat: number | null; lon: number | null }[];
 };
 
 export const createDamage = (b: {
@@ -187,3 +205,6 @@ export const createDamage = (b: {
   night_of: string; sown_days?: number | null; notes?: string; lang: string;
 }) => call<DamageRecord>("/damage", { method: "POST", body: JSON.stringify(b) });
 export const getDamage = (id: string) => call<DamageRecord>(`/damage/${encodeURIComponent(id)}`);
+export const addDamagePhoto = (id: string, b: { image: string; taken_at?: string | null; lat?: number | null; lon?: number | null }) =>
+  call<DamageRecord>(`/damage/${encodeURIComponent(id)}/photos`, { method: "POST", body: JSON.stringify(b) });
+export const photoUrl = (path: string) => `${API_URL}${path}`;

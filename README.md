@@ -21,9 +21,9 @@ languages, and they ignore the farmer's crop, its growth stage, and the hours th
 | 🗣️ **13 languages, built for farmers who can't read** | Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam, Punjabi, Assamese, English. Big icons, colors, and a 🔊 Listen button using the phone's own voices. |
 | 🇮🇳 **All of India, any crop** | GPS or village search. The app detects the state and elevation and shows the crops actually grown there first (e.g. mustard in Rajasthan, tea in the Nilgiris, apple in Shimla), with all 41 crops one tap away and an AI fallback for any other crop. |
 | 🖼️ **Picture card** | Tonight's advice as one image: a traffic light, a drawing for each job (water, smoke, cover, wake up) and a clock face for its time. Understood without reading; share it on WhatsApp or print it. |
-| 🤝 **Paala Mitra (village volunteer)** | One person with a smartphone registers 10–20 farmers who have none, checks tonight for all of them in one go (one weather fetch per village), and reads out or shows each farmer's card in that farmer's own language. |
+| 🤝 **Paala Mitra (village volunteer)** | One person with a smartphone registers 10–20 farmers who have none, checks tonight for all of them in one go (one weather fetch per village), and reads out or shows each farmer's card in that farmer's own language. Each farmer's crop, sowing day and mobile number can be edited later, and one button sends every at-risk farmer their own message by SMS / WhatsApp. |
 | 🔥 **Saanjha Dhuaan (shared smoke night)** | Smoke from one field drifts away; smoke from the whole village at the same hour stays. One person sets the start time (suggested: 90 min before the coldest hour), the others confirm, and everyone sees who is in and who hasn't confirmed yet. |
-| 📄 **Nuksaan ka Saboot (damage record)** | A dated record of frost damage with that night's measured weather (ERA5) attached, in the farmer's language with English alongside, to show the Patwari during the crop-loss survey (*girdawari*). |
+| 📄 **Nuksaan ka Saboot (damage record)** | A dated record of frost damage with that night's measured weather (ERA5) attached, in the farmer's language with English alongside, to show the Patwari during the crop-loss survey (*girdawari*). The farmer adds their own photos of the damage (camera or gallery), stamped with the time and place they were taken. |
 
 ## Proof on a real night: Sikar, Rajasthan, 15 January 2023 (cold wave)
 Replay mode runs the full system on ERA5 reanalysis weather for a past night:
@@ -44,11 +44,22 @@ API Gateway (HTTP API) ──► Lambda: paala.api  ──► Open-Meteo forecas
                                     ├─ messages (reviewed templates, 13 languages)
                                     ├─ card (SVG picture card)
                                     ├─ village (volunteer groups, smoke nights, damage records) ──► DynamoDB (single table)
+                                    ├─ damage photos ──► S3 (private bucket, served through the API)
+                                    ├─ notify (SMS via Amazon SNS, WhatsApp via AWS End User Messaging Social)
+EventBridge Scheduler (6 PM IST) ──► Lambda: paala.notify.nightly ──► every group: check + message at-risk farmers
                                     └─ Strands Agents + Amazon Bedrock (unknown-crop classification)
 ```
-Locally the same storage code writes a JSON file (`backend/.data/`); on Lambda `TABLE_NAME` switches it to DynamoDB.
-In progress: feedback and village corrections in DynamoDB, EventBridge Scheduler + Step Functions
-(6 PM nightly run grouped by ~11 km forecast cell, 4 AM wake-up), Amazon Polly / Transcribe, SNS,
+Locally the same storage code writes a JSON file (`backend/.data/`); on Lambda `TABLE_NAME` switches it to DynamoDB
+and `BUCKET_NAME` sends photos to S3.
+
+**Messaging today vs. after AWS is switched on.** Until `NOTIFY_CHANNELS` is set, nothing is sent automatically: each
+message is saved to an outbox and the volunteer gets a WhatsApp and an SMS button per farmer that opens the app with the
+message already typed. With `NOTIFY_CHANNELS=sms` (Amazon SNS; Indian SMS also needs a DLT-registered sender and template)
+and/or `whatsapp` (a Meta-approved template), the same button, and the 6 PM nightly job, send automatically, once per
+farmer per night.
+
+In progress: feedback and village corrections in DynamoDB, Step Functions
+(nightly run grouped by ~11 km forecast cell, 4 AM wake-up), Amazon Polly / Transcribe,
 Amplify Hosting, Cognito. Everything is defined in [`infra/template.yaml`](infra/template.yaml) (AWS SAM).
 
 ## Run locally

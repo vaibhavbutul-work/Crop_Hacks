@@ -27,13 +27,13 @@ ALLOWED = re.compile(r"^(cc0|public domain|pd|cc by(-sa)?( \d\.\d)?|cc-by(-sa)?-
 SOURCES = {
     "wheat": "Wheat", "barley": "Barley", "mustard": "File:Mustard field near Chandigarh.jpg", "chickpea": "File:CSIRO ScienceImage 3223 Chickpeas in glasshouse.jpg",
     "lentil": "Lentil", "peas": "Pea", "potato": "Potato", "tomato": "Tomato", "brinjal": "Eggplant",
-    "chilli": "Chili pepper", "okra": "Okra", "cabbage": "search:cabbage field", "cauliflower": "Cauliflower",
+    "chilli": "Chili pepper", "okra": "Okra", "cabbage": "File:2025-11-01 Cabbage field near Ferrel.jpg", "cauliflower": "Cauliflower",
     "onion": "Onion", "garlic": "search:garlic bulbs harvest", "carrot": "Carrot", "radish": "Radish", "spinach": "Spinach",
-    "coriander": "search:coriander plants field", "cumin": "search:cumin crop field", "fenugreek": "search:fenugreek methi plants field", "linseed": "search:flax field flowers",
-    "sunflower": "search:sunflower field India", "safflower": "search:safflower flowers field", "maize": "File:A winter crop of maize near Sei dam in Kotra tehsil, Udaipur district, Rajasthan, in May 2019.jpg", "rice_boro": "Rice",
-    "sugarcane": "search:sugarcane field India", "cotton": "Cotton", "strawberry": "Garden strawberry", "mango": "Mango",
-    "banana": "Banana", "papaya": "search:papaya tree fruits", "guava": "Guava", "citrus": "Kinnow", "grapes": "Grape",
-    "pomegranate": "File:Cracked pomegranate on a tree.jpg", "apple": "search:apple orchard Himachal", "tea": "File:Darjeeling, India, Tea plantations on hills.jpg", "coffee": "Coffea arabica",
+    "coriander": "search:coriander plants field", "cumin": "File:Cumin plant, Rajasthan (1).png", "fenugreek": "File:Aesthetic bunch of fenugreek greens.jpg", "linseed": "File:Field of flax (nick-od) 1.jpg",
+    "sunflower": "File:A sunny day (2674785260).jpg", "safflower": "File:Carthamus tinctorius - 2024 May 7.jpeg", "maize": "File:A winter crop of maize near Sei dam in Kotra tehsil, Udaipur district, Rajasthan, in May 2019.jpg", "rice_boro": "Rice",
+    "sugarcane": "File:Canass.JPG", "cotton": "Cotton", "strawberry": "Garden strawberry", "mango": "Mango",
+    "banana": "Banana", "papaya": "File:0121Fc. Carica papaya.jpg", "guava": "Guava", "citrus": "Kinnow", "grapes": "Grape",
+    "pomegranate": "File:Cracked pomegranate on a tree.jpg", "apple": "File:Apple Blossom @ Manali.jpg", "tea": "File:Darjeeling, India, Tea plantations on hills.jpg", "coffee": "Coffea arabica",
     "saffron": "Saffron",
 }
 
@@ -134,7 +134,7 @@ def main(only: list[str]) -> None:
 
     credits_path.write_text(json.dumps(credits, ensure_ascii=False, indent=2), encoding="utf-8")
     lines = ["# Crop photo credits", "", "All photos are from Wikimedia Commons under free licences. "
-             "Thumbnails are used unmodified apart from resizing by Wikimedia.", "",
+             "Thumbnails are used unmodified apart from resizing by Wikimedia (and, for cumin, conversion from PNG to JPEG).", "",
              "| Crop | File | Author | Licence |", "|---|---|---|---|"]
     for crop_id in sorted(credits):
         c = credits[crop_id]

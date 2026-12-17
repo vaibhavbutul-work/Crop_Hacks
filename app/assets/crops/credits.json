@@ -215,5 +215,68 @@
     "license": "CC BY 4.0",
     "license_url": "https://creativecommons.org/licenses/by/4.0",
     "artist": "Shaharbano"
+  },
+  "cabbage": {
+    "file": "File:2025-11-01 Cabbage field near Ferrel.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2025-11-01_Cabbage_field_near_Ferrel.jpg",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "artist": "Alexkom000"
+  },
+  "cumin": {
+    "file": "File:Cumin plant, Rajasthan (1).png",
+    "page": "https://commons.wikimedia.org/wiki/File:Cumin_plant,_Rajasthan_(1).png",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "राजू जांगिड़"
+  },
+  "fenugreek": {
+    "file": "File:Aesthetic bunch of fenugreek greens.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Aesthetic_bunch_of_fenugreek_greens.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Thamizhpparithi Maari"
+  },
+  "linseed": {
+    "file": "File:Field of flax (nick-od) 1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Field_of_flax_(nick-od)_1.jpg",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "artist": "nickodoherty"
+  },
+  "sunflower": {
+    "file": "File:A sunny day (2674785260).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:A_sunny_day_(2674785260).jpg",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "artist": "Falk Lademann from Glattfelden, Switzerland"
+  },
+  "safflower": {
+    "file": "File:Carthamus tinctorius - 2024 May 7.jpeg",
+    "page": "https://commons.wikimedia.org/wiki/File:Carthamus_tinctorius_-_2024_May_7.jpeg",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "artist": "Nesnad"
+  },
+  "sugarcane": {
+    "file": "File:Canass.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Canass.JPG",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "artist": "Rafael Alcarde Palomares"
+  },
+  "papaya": {
+    "file": "File:0121Fc. Carica papaya.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:0121Fc._Carica_papaya.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Александровы АГ"
+  },
+  "apple": {
+    "file": "File:Apple Blossom @ Manali.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Apple_Blossom_@_Manali.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Sanu N"
   }
 }

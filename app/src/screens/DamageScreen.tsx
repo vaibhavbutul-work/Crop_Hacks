@@ -1,8 +1,9 @@
 // Nuksaan ka Saboot: a dated frost-damage record with that night's weather attached, for the crop-loss survey.
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { createDamage, getDamage, getRegion, type Crop, type DamageRecord, type Lang } from "../api";
+import { addDamagePhoto, createDamage, getDamage, getRegion, photoUrl, type Crop, type DamageRecord, type Lang } from "../api";
+import { pickDamagePhoto } from "../photos";
 import PlacePicker, { type PickedPlace } from "../PlacePicker";
 import { remember } from "../share";
 import { colors, radius } from "../theme";
@@ -36,7 +37,7 @@ export default function DamageScreen({ lang, crops, startPlace, startCrop, start
       <Header onBack={onBack} right={<Text style={s.langTag}>{lang.native}</Text>} />
       <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
         {loadingLast ? <ActivityIndicator color={colors.primary} /> : record ? (
-          <Report record={record} onNew={() => { setRecord(null); remember.set("damage", null); }} />
+          <Report lang={lang} record={record} onChange={setRecord} onNew={() => { setRecord(null); remember.set("damage", null); }} />
         ) : (
           <>
             <Text style={s.h1}>{ui.damage_record}</Text>
@@ -145,7 +146,27 @@ function DamageForm({ lang, crops, startPlace, startCrop, startName, onSaved }: 
   );
 }
 
-function Report({ record: r, onNew }: { record: DamageRecord; onNew: () => void }) {
+function Report({ lang, record: r, onChange, onNew }: {
+  lang: Lang; record: DamageRecord; onChange: (r: DamageRecord) => void; onNew: () => void;
+}) {
+  const ui = lang.ui;
+  const [uploading, setUploading] = useState(false);
+  const [photoErr, setPhotoErr] = useState<string | null>(null);
+
+  async function addPhoto(source: "camera" | "library") {
+    setPhotoErr(null);
+    try {
+      const ph = await pickDamagePhoto(source);
+      if (!ph) return;
+      setUploading(true);
+      onChange(await addDamagePhoto(r.id, ph));
+    } catch (e) {
+      setPhotoErr((e as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
   const L = r.labels;
   const E = r.labels_en;
   const ev = r.evidence;
@@ -184,6 +205,22 @@ function Report({ record: r, onNew }: { record: DamageRecord; onNew: () => void 
           </View>
         ))}
         {r.notes && <Text style={s.notes}>“{r.notes}”</Text>}
+        {r.photos.length > 0 && (
+          <View style={s.photoBlock}>
+            <Text style={[s.reportKey, rtl]}>{L.photos ?? ui.photos}{(L.photos ?? ui.photos) !== "Photos" ? " / Photos" : ""}</Text>
+            <View style={s.photoGrid}>
+              {r.photos.map((ph, i) => (
+                <View key={ph.id} style={s.photoItem}>
+                  <Image source={{ uri: photoUrl(ph.url) }} style={s.photo} resizeMode="cover" accessibilityLabel={`Damage photo ${i + 1}`} />
+                  <Text style={s.photoMeta}>
+                    {i + 1}. {(ph.taken_at ?? ph.uploaded_at).replace("T", " ").slice(0, 16)}
+                    {ph.lat != null && ph.lon != null ? ` · ${ph.lat.toFixed(4)}°N, ${ph.lon.toFixed(4)}°E` : ""}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
         <Text style={[s.reportNote, rtl]}>{L.report_note}</Text>
         {L.report_note !== E.report_note && <Text style={s.reportNoteEn}>{E.report_note}</Text>}
         <Text style={s.fine}>
@@ -191,6 +228,20 @@ function Report({ record: r, onNew }: { record: DamageRecord; onNew: () => void 
           {ev.clear_and_calm ? " clear, calm night (radiation frost)" : " cloud or wind present"} · Paala Pehredaar
         </Text>
       </View>
+      {r.photos.length < 6 && (
+        <View>
+          <Card>
+            <Label icon="camera-outline">{ui.add_photo}</Label>
+            <Text style={s.lead}>A clear photo of the burnt leaves, taken in your own field, makes the claim much stronger.</Text>
+            <View style={s.row}>
+              {Platform.OS !== "web" && <PrimaryButton label="Camera" icon="camera-outline" disabled={uploading} onPress={() => addPhoto("camera")} />}
+              <SecondaryButton label={Platform.OS === "web" ? ui.add_photo : "Gallery"} icon="image-outline" disabled={uploading} onPress={() => addPhoto("library")} />
+            </View>
+            {uploading && <ActivityIndicator color={colors.primary} />}
+            <ErrorText>{photoErr}</ErrorText>
+          </Card>
+        </View>
+      )}
       <View style={s.row}>
         {Platform.OS === "web" && <PrimaryButton label="Print / save PDF" icon="printer-outline" onPress={() => window.print()} />}
         <SecondaryButton label="New record" icon="plus" onPress={onNew} />
@@ -217,4 +268,9 @@ const s = StyleSheet.create({
   reportNote: { fontSize: 15, color: colors.ink, marginTop: 12, lineHeight: 22, fontWeight: "600" },
   reportNoteEn: { fontSize: 13, color: colors.muted, marginTop: 2 },
   fine: { fontSize: 11, color: colors.faint, marginTop: 12 },
+  photoBlock: { paddingVertical: 10, gap: 8 },
+  photoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  photoItem: { width: 240, gap: 4 },
+  photo: { width: 240, height: 180, borderRadius: radius.sm, backgroundColor: colors.line },
+  photoMeta: { fontSize: 12, color: colors.muted },
 });
