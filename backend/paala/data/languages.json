@@ -1,0 +1,255 @@
+{
+  "_meta": {
+    "status": "English and Hindi written by the team. All other languages are first drafts and must be reviewed by a native speaker before real use.",
+    "placeholders": "{name} {crop} {start} {end} {time} are filled in by paala/messages.py"
+  },
+  "languages": {
+    "hi": {
+      "native": "हिन्दी", "english": "Hindi", "rtl": false, "polly_voice": "Kajal", "transcribe": "hi-IN",
+      "time_format": "{period} {h}:{mm}", "periods": {"evening": "शाम", "night": "रात", "morning": "सुबह"},
+      "msg": {
+        "greeting": "नमस्ते {name}।",
+        "risk_red": "खतरा! आज रात आपकी {crop} की फसल पर पाला पड़ने की पूरी संभावना है।",
+        "risk_yellow": "आज रात आपकी {crop} की फसल पर पाला पड़ सकता है। तैयार रहें।",
+        "risk_green": "आज रात पाला नहीं पड़ेगा। आपकी {crop} की फसल सुरक्षित है। आराम से सोइए।",
+        "act_irrigate": "{start} से {end} के बीच खेत में हल्की सिंचाई करें।",
+        "act_smoke": "{time} बजे खेत की मेड़ पर धुआँ करें।",
+        "act_cover": "सूरज ढलने से पहले छोटे पौधों को पुआल या प्लास्टिक से ढक दें।",
+        "coldest_at": "सबसे ज़्यादा ठंड लगभग {time} बजे होगी।",
+        "wake": "उठिए! अब अपनी फसल बचाने का समय है।",
+        "feedback_q": "क्या कल रात आपके खेत में पाला पड़ा? हाँ या ना दबाएँ।",
+        "no_frost_region": "आपके इलाके में पाला नहीं पड़ता। कुछ करने की ज़रूरत नहीं है।",
+        "reason_clear_calm": "आसमान साफ़ रहेगा और हवा रुकी रहेगी, इसलिए ज़मीन बहुत ठंडी हो जाएगी।"
+      },
+      "ui": {"tonight": "आज रात", "listen": "सुनें", "my_field": "मेरा खेत", "crop": "फसल", "sowing_date": "बुवाई की तारीख", "power_hours": "बिजली के घंटे", "yes": "हाँ", "no": "ना", "check": "आज रात की जाँच करें", "replay": "पुरानी पाले की रात दोबारा देखें"}
+    },
+    "en": {
+      "native": "English", "english": "English", "rtl": false, "polly_voice": "Kajal", "transcribe": "en-IN",
+      "time_format": "{h}:{mm} {period}", "periods": {"evening": "in the evening", "night": "at night", "morning": "in the morning"},
+      "msg": {
+        "greeting": "Namaste {name}.",
+        "risk_red": "Danger! Frost is very likely tonight on your {crop}.",
+        "risk_yellow": "Frost is possible tonight on your {crop}. Be ready.",
+        "risk_green": "No frost tonight. Your {crop} is safe. Sleep well.",
+        "act_irrigate": "Give your field a light watering between {start} and {end}.",
+        "act_smoke": "At {time}, make smoke along the edge of your field.",
+        "act_cover": "Cover small plants with straw or plastic before sunset.",
+        "coldest_at": "It will be coldest around {time}.",
+        "wake": "Wake up! It is time to protect your crop now.",
+        "feedback_q": "Did frost fall on your field last night? Press yes or no.",
+        "no_frost_region": "Frost does not happen in your area. No action is needed.",
+        "reason_clear_calm": "The sky will be clear and the wind still, so the ground will get very cold."
+      },
+      "ui": {"tonight": "Tonight", "listen": "Listen", "my_field": "My field", "crop": "Crop", "sowing_date": "Sowing date", "power_hours": "Electricity hours", "yes": "Yes", "no": "No", "check": "Check tonight", "replay": "Replay a past frost night"}
+    },
+    "bn": {
+      "native": "বাংলা", "english": "Bengali", "rtl": false, "polly_voice": null, "transcribe": null,
+      "time_format": "{period} {h}:{mm}", "periods": {"evening": "সন্ধ্যা", "night": "রাত", "morning": "ভোর"},
+      "msg": {
+        "greeting": "নমস্কার {name}।",
+        "risk_red": "বিপদ! আজ রাতে আপনার {crop} ফসলে হিম পড়ার জোরালো সম্ভাবনা আছে।",
+        "risk_yellow": "আজ রাতে আপনার {crop} ফসলে হিম পড়তে পারে। প্রস্তুত থাকুন।",
+        "risk_green": "আজ রাতে হিম পড়বে না। আপনার {crop} ফসল নিরাপদ। নিশ্চিন্তে ঘুমান।",
+        "act_irrigate": "{start} থেকে {end} এর মধ্যে জমিতে হালকা সেচ দিন।",
+        "act_smoke": "{time} টায় জমির আলে ধোঁয়া দিন।",
+        "act_cover": "সূর্য ডোবার আগে ছোট চারাগুলি খড় বা প্লাস্টিক দিয়ে ঢেকে দিন।",
+        "coldest_at": "প্রায় {time} টায় সবচেয়ে বেশি ঠান্ডা পড়বে।",
+        "wake": "উঠুন! এখন আপনার ফসল বাঁচানোর সময়।",
+        "feedback_q": "গত রাতে কি আপনার জমিতে হিম পড়েছিল? হ্যাঁ বা না টিপুন।",
+        "no_frost_region": "আপনার এলাকায় হিম পড়ে না। কিছু করার দরকার নেই।",
+        "reason_clear_calm": "আকাশ পরিষ্কার থাকবে এবং বাতাস থাকবে না, তাই মাটি খুব ঠান্ডা হয়ে যাবে।"
+      },
+      "ui": {"tonight": "আজ রাতে", "listen": "শুনুন", "my_field": "আমার জমি", "crop": "ফসল", "sowing_date": "বোনার তারিখ", "power_hours": "বিদ্যুতের সময়", "yes": "হ্যাঁ", "no": "না", "check": "আজ রাত দেখুন", "replay": "পুরনো হিমের রাত আবার দেখুন"}
+    },
+    "mr": {
+      "native": "मराठी", "english": "Marathi", "rtl": false, "polly_voice": null, "transcribe": null,
+      "time_format": "{period} {h}:{mm}", "periods": {"evening": "सायंकाळी", "night": "रात्री", "morning": "पहाटे"},
+      "msg": {
+        "greeting": "नमस्कार {name}.",
+        "risk_red": "धोका! आज रात्री तुमच्या {crop} पिकावर हिमदंश होण्याची दाट शक्यता आहे.",
+        "risk_yellow": "आज रात्री तुमच्या {crop} पिकावर हिमदंश होऊ शकतो. तयार राहा.",
+        "risk_green": "आज रात्री हिमदंशाचा धोका नाही. तुमचे {crop} पीक सुरक्षित आहे. निश्चिंत झोपा.",
+        "act_irrigate": "{start} ते {end} दरम्यान शेताला हलके पाणी द्या.",
+        "act_smoke": "{time} वाजता शेताच्या बांधावर धूर करा.",
+        "act_cover": "सूर्यास्तापूर्वी लहान रोपे पेंढा किंवा प्लास्टिकने झाका.",
+        "coldest_at": "सर्वात जास्त थंडी सुमारे {time} वाजता असेल.",
+        "wake": "उठा! आता तुमचे पीक वाचवण्याची वेळ आहे.",
+        "feedback_q": "काल रात्री तुमच्या शेतात हिमदंश झाला का? होय किंवा नाही दाबा.",
+        "no_frost_region": "तुमच्या भागात हिमदंश होत नाही. काहीही करण्याची गरज नाही.",
+        "reason_clear_calm": "आकाश निरभ्र राहील आणि वारा शांत असेल, त्यामुळे जमीन खूप थंड होईल."
+      },
+      "ui": {"tonight": "आज रात्री", "listen": "ऐका", "my_field": "माझे शेत", "crop": "पीक", "sowing_date": "पेरणीची तारीख", "power_hours": "विजेचे तास", "yes": "होय", "no": "नाही", "check": "आजची रात्र तपासा", "replay": "जुनी हिमदंशाची रात्र पुन्हा पाहा"}
+    },
+    "te": {
+      "native": "తెలుగు", "english": "Telugu", "rtl": false, "polly_voice": null, "transcribe": "te-IN",
+      "time_format": "{period} {h}:{mm}", "periods": {"evening": "సాయంత్రం", "night": "రాత్రి", "morning": "తెల్లవారుజామున"},
+      "msg": {
+        "greeting": "నమస్కారం {name}.",
+        "risk_red": "ప్రమాదం! ఈ రాత్రి మీ {crop} పంటపై మంచు పడే అవకాశం ఎక్కువగా ఉంది.",
+        "risk_yellow": "ఈ రాత్రి మీ {crop} పంటపై మంచు పడవచ్చు. సిద్ధంగా ఉండండి.",
+        "risk_green": "ఈ రాత్రి మంచు పడదు. మీ {crop} పంట సురక్షితం. నిశ్చింతగా నిద్రపోండి.",
+        "act_irrigate": "{start} నుండి {end} మధ్య పొలానికి తేలికగా నీరు పెట్టండి.",
+        "act_smoke": "{time} గంటలకు పొలం గట్టుపై పొగ పెట్టండి.",
+        "act_cover": "సూర్యాస్తమయానికి ముందు చిన్న మొక్కలను గడ్డి లేదా ప్లాస్టిక్‌తో కప్పండి.",
+        "coldest_at": "సుమారు {time} గంటలకు అత్యధిక చలి ఉంటుంది.",
+        "wake": "లేవండి! ఇప్పుడు మీ పంటను కాపాడుకునే సమయం.",
+        "feedback_q": "నిన్న రాత్రి మీ పొలంలో మంచు పడిందా? అవును లేదా కాదు నొక్కండి.",
+        "no_frost_region": "మీ ప్రాంతంలో మంచు పడదు. ఏమీ చేయాల్సిన అవసరం లేదు.",
+        "reason_clear_calm": "ఆకాశం నిర్మలంగా, గాలి లేకుండా ఉంటుంది, కాబట్టి నేల బాగా చల్లబడుతుంది."
+      },
+      "ui": {"tonight": "ఈ రాత్రి", "listen": "వినండి", "my_field": "నా పొలం", "crop": "పంట", "sowing_date": "విత్తిన తేదీ", "power_hours": "కరెంటు సమయం", "yes": "అవును", "no": "కాదు", "check": "ఈ రాత్రిని చూడండి", "replay": "పాత మంచు రాత్రిని మళ్ళీ చూడండి"}
+    },
+    "ta": {
+      "native": "தமிழ்", "english": "Tamil", "rtl": false, "polly_voice": null, "transcribe": "ta-IN",
+      "time_format": "{period} {h}:{mm}", "periods": {"evening": "மாலை", "night": "இரவு", "morning": "அதிகாலை"},
+      "msg": {
+        "greeting": "வணக்கம் {name}.",
+        "risk_red": "ஆபத்து! இன்று இரவு உங்கள் {crop} பயிரில் உறைபனி விழ அதிக வாய்ப்பு உள்ளது.",
+        "risk_yellow": "இன்று இரவு உங்கள் {crop} பயிரில் உறைபனி விழலாம். தயாராக இருங்கள்.",
+        "risk_green": "இன்று இரவு உறைபனி இல்லை. உங்கள் {crop} பயிர் பாதுகாப்பாக உள்ளது. நிம்மதியாக தூங்குங்கள்.",
+        "act_irrigate": "{start} முதல் {end} வரை வயலுக்கு லேசாக தண்ணீர் பாய்ச்சுங்கள்.",
+        "act_smoke": "{time} மணிக்கு வயல் வரப்பில் புகை மூட்டுங்கள்.",
+        "act_cover": "சூரியன் மறைவதற்கு முன் சிறிய செடிகளை வைக்கோல் அல்லது பிளாஸ்டிக்கால் மூடுங்கள்.",
+        "coldest_at": "சுமார் {time} மணிக்கு அதிக குளிர் இருக்கும்.",
+        "wake": "எழுந்திருங்கள்! இப்போது உங்கள் பயிரைக் காக்கும் நேரம்.",
+        "feedback_q": "நேற்று இரவு உங்கள் வயலில் உறைபனி விழுந்ததா? ஆம் அல்லது இல்லை அழுத்துங்கள்.",
+        "no_frost_region": "உங்கள் பகுதியில் உறைபனி விழுவதில்லை. எதுவும் செய்ய வேண்டியதில்லை.",
+        "reason_clear_calm": "வானம் தெளிவாகவும் காற்று அமைதியாகவும் இருக்கும், அதனால் நிலம் மிகவும் குளிர்ந்துவிடும்."
+      },
+      "ui": {"tonight": "இன்று இரவு", "listen": "கேளுங்கள்", "my_field": "என் வயல்", "crop": "பயிர்", "sowing_date": "விதைத்த தேதி", "power_hours": "மின்சார நேரம்", "yes": "ஆம்", "no": "இல்லை", "check": "இன்றிரவைச் சரிபார்க்கவும்", "replay": "பழைய உறைபனி இரவை மீண்டும் பார்க்கவும்"}
+    },
+    "gu": {
+      "native": "ગુજરાતી", "english": "Gujarati", "rtl": false, "polly_voice": null, "transcribe": null,
+      "time_format": "{period} {h}:{mm}", "periods": {"evening": "સાંજે", "night": "રાત્રે", "morning": "સવારે"},
+      "msg": {
+        "greeting": "નમસ્તે {name}.",
+        "risk_red": "ખતરો! આજે રાત્રે તમારા {crop} પાક પર હિમ પડવાની પૂરી શક્યતા છે.",
+        "risk_yellow": "આજે રાત્રે તમારા {crop} પાક પર હિમ પડી શકે છે. તૈયાર રહો.",
+        "risk_green": "આજે રાત્રે હિમ નહીં પડે. તમારો {crop} પાક સુરક્ષિત છે. નિરાંતે સૂઈ જાઓ.",
+        "act_irrigate": "{start} થી {end} વચ્ચે ખેતરમાં હળવું પિયત આપો.",
+        "act_smoke": "{time} વાગ્યે ખેતરના શેઢે ધુમાડો કરો.",
+        "act_cover": "સૂર્યાસ્ત પહેલાં નાના છોડને પરાળ અથવા પ્લાસ્ટિકથી ઢાંકી દો.",
+        "coldest_at": "સૌથી વધુ ઠંડી લગભગ {time} વાગ્યે હશે.",
+        "wake": "ઊઠો! હવે તમારો પાક બચાવવાનો સમય છે.",
+        "feedback_q": "શું ગઈ રાત્રે તમારા ખેતરમાં હિમ પડ્યું? હા અથવા ના દબાવો.",
+        "no_frost_region": "તમારા વિસ્તારમાં હિમ પડતું નથી. કંઈ કરવાની જરૂર નથી.",
+        "reason_clear_calm": "આકાશ ચોખ્ખું રહેશે અને પવન શાંત રહેશે, તેથી જમીન ખૂબ ઠંડી થઈ જશે."
+      },
+      "ui": {"tonight": "આજે રાત્રે", "listen": "સાંભળો", "my_field": "મારું ખેતર", "crop": "પાક", "sowing_date": "વાવણીની તારીખ", "power_hours": "વીજળીના કલાક", "yes": "હા", "no": "ના", "check": "આજની રાત તપાસો", "replay": "જૂની હિમની રાત ફરી જુઓ"}
+    },
+    "ur": {
+      "native": "اردو", "english": "Urdu", "rtl": true, "polly_voice": null, "transcribe": null,
+      "time_format": "{period} {h}:{mm}", "periods": {"evening": "شام", "night": "رات", "morning": "صبح"},
+      "msg": {
+        "greeting": "آداب {name}۔",
+        "risk_red": "خطرہ! آج رات آپ کی {crop} کی فصل پر پالا پڑنے کا پورا امکان ہے۔",
+        "risk_yellow": "آج رات آپ کی {crop} کی فصل پر پالا پڑ سکتا ہے۔ تیار رہیں۔",
+        "risk_green": "آج رات پالا نہیں پڑے گا۔ آپ کی {crop} کی فصل محفوظ ہے۔ آرام سے سوئیں۔",
+        "act_irrigate": "{start} سے {end} کے درمیان کھیت میں ہلکی آبپاشی کریں۔",
+        "act_smoke": "{time} بجے کھیت کی مینڈ پر دھواں کریں۔",
+        "act_cover": "سورج ڈوبنے سے پہلے چھوٹے پودوں کو پرالی یا پلاسٹک سے ڈھک دیں۔",
+        "coldest_at": "سب سے زیادہ ٹھنڈ تقریباً {time} بجے ہوگی۔",
+        "wake": "اٹھیے! اب اپنی فصل بچانے کا وقت ہے۔",
+        "feedback_q": "کیا کل رات آپ کے کھیت میں پالا پڑا؟ ہاں یا نہیں دبائیں۔",
+        "no_frost_region": "آپ کے علاقے میں پالا نہیں پڑتا۔ کچھ کرنے کی ضرورت نہیں۔",
+        "reason_clear_calm": "آسمان صاف رہے گا اور ہوا رکی رہے گی، اس لیے زمین بہت ٹھنڈی ہو جائے گی۔"
+      },
+      "ui": {"tonight": "آج رات", "listen": "سنیں", "my_field": "میرا کھیت", "crop": "فصل", "sowing_date": "بوائی کی تاریخ", "power_hours": "بجلی کے گھنٹے", "yes": "ہاں", "no": "نہیں", "check": "آج رات کی جانچ کریں", "replay": "پرانی پالے کی رات دوبارہ دیکھیں"}
+    },
+    "kn": {
+      "native": "ಕನ್ನಡ", "english": "Kannada", "rtl": false, "polly_voice": null, "transcribe": null,
+      "time_format": "{period} {h}:{mm}", "periods": {"evening": "ಸಂಜೆ", "night": "ರಾತ್ರಿ", "morning": "ಬೆಳಗಿನ ಜಾವ"},
+      "msg": {
+        "greeting": "ನಮಸ್ಕಾರ {name}.",
+        "risk_red": "ಅಪಾಯ! ಇಂದು ರಾತ್ರಿ ನಿಮ್ಮ {crop} ಬೆಳೆಯ ಮೇಲೆ ಹಿಮ ಬೀಳುವ ಸಾಧ್ಯತೆ ಹೆಚ್ಚಿದೆ.",
+        "risk_yellow": "ಇಂದು ರಾತ್ರಿ ನಿಮ್ಮ {crop} ಬೆಳೆಯ ಮೇಲೆ ಹಿಮ ಬೀಳಬಹುದು. ಸಿದ್ಧರಾಗಿರಿ.",
+        "risk_green": "ಇಂದು ರಾತ್ರಿ ಹಿಮ ಬೀಳುವುದಿಲ್ಲ. ನಿಮ್ಮ {crop} ಬೆಳೆ ಸುರಕ್ಷಿತವಾಗಿದೆ. ನಿಶ್ಚಿಂತೆಯಿಂದ ಮಲಗಿ.",
+        "act_irrigate": "{start} ರಿಂದ {end} ರ ನಡುವೆ ಹೊಲಕ್ಕೆ ಸ್ವಲ್ಪ ನೀರು ಹಾಯಿಸಿ.",
+        "act_smoke": "{time} ಗಂಟೆಗೆ ಹೊಲದ ಬದುವಿನಲ್ಲಿ ಹೊಗೆ ಹಾಕಿ.",
+        "act_cover": "ಸೂರ್ಯಾಸ್ತದ ಮೊದಲು ಸಣ್ಣ ಸಸಿಗಳನ್ನು ಹುಲ್ಲು ಅಥವಾ ಪ್ಲಾಸ್ಟಿಕ್‌ನಿಂದ ಮುಚ್ಚಿ.",
+        "coldest_at": "ಸುಮಾರು {time} ಗಂಟೆಗೆ ಅತಿ ಹೆಚ್ಚು ಚಳಿ ಇರುತ್ತದೆ.",
+        "wake": "ಎದ್ದೇಳಿ! ಈಗ ನಿಮ್ಮ ಬೆಳೆಯನ್ನು ರಕ್ಷಿಸುವ ಸಮಯ.",
+        "feedback_q": "ನಿನ್ನೆ ರಾತ್ರಿ ನಿಮ್ಮ ಹೊಲದಲ್ಲಿ ಹಿಮ ಬಿದ್ದಿತೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಒತ್ತಿ.",
+        "no_frost_region": "ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ಹಿಮ ಬೀಳುವುದಿಲ್ಲ. ಏನೂ ಮಾಡುವ ಅಗತ್ಯವಿಲ್ಲ.",
+        "reason_clear_calm": "ಆಕಾಶ ಸ್ವಚ್ಛವಾಗಿರುತ್ತದೆ ಮತ್ತು ಗಾಳಿ ಇರುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ನೆಲ ತುಂಬಾ ತಣ್ಣಗಾಗುತ್ತದೆ."
+      },
+      "ui": {"tonight": "ಇಂದು ರಾತ್ರಿ", "listen": "ಕೇಳಿ", "my_field": "ನನ್ನ ಹೊಲ", "crop": "ಬೆಳೆ", "sowing_date": "ಬಿತ್ತನೆ ದಿನಾಂಕ", "power_hours": "ವಿದ್ಯುತ್ ಸಮಯ", "yes": "ಹೌದು", "no": "ಇಲ್ಲ", "check": "ಇಂದು ರಾತ್ರಿ ಪರಿಶೀಲಿಸಿ", "replay": "ಹಳೆಯ ಹಿಮದ ರಾತ್ರಿಯನ್ನು ಮತ್ತೆ ನೋಡಿ"}
+    },
+    "or": {
+      "native": "ଓଡ଼ିଆ", "english": "Odia", "rtl": false, "polly_voice": null, "transcribe": null,
+      "time_format": "{period} {h}:{mm}", "periods": {"evening": "ସନ୍ଧ୍ୟା", "night": "ରାତି", "morning": "ଭୋର"},
+      "msg": {
+        "greeting": "ନମସ୍କାର {name}।",
+        "risk_red": "ବିପଦ! ଆଜି ରାତିରେ ଆପଣଙ୍କ {crop} ଫସଲରେ ତୁଷାର ପଡ଼ିବାର ଅଧିକ ସମ୍ଭାବନା ଅଛି।",
+        "risk_yellow": "ଆଜି ରାତିରେ ଆପଣଙ୍କ {crop} ଫସଲରେ ତୁଷାର ପଡ଼ିପାରେ। ପ୍ରସ୍ତୁତ ରୁହନ୍ତୁ।",
+        "risk_green": "ଆଜି ରାତିରେ ତୁଷାର ପଡ଼ିବ ନାହିଁ। ଆପଣଙ୍କ {crop} ଫସଲ ସୁରକ୍ଷିତ। ନିଶ୍ଚିନ୍ତରେ ଶୁଅନ୍ତୁ।",
+        "act_irrigate": "{start} ରୁ {end} ମଧ୍ୟରେ ଜମିରେ ହାଲୁକା ଜଳସେଚନ କରନ୍ତୁ।",
+        "act_smoke": "{time} ବେଳେ ଜମି ହିଡ଼ରେ ଧୂଆଁ କରନ୍ତୁ।",
+        "act_cover": "ସୂର୍ଯ୍ୟାସ୍ତ ପୂର୍ବରୁ ଛୋଟ ଚାରାଗୁଡ଼ିକୁ ନଡ଼ା କିମ୍ବା ପ୍ଲାଷ୍ଟିକରେ ଘୋଡ଼ାନ୍ତୁ।",
+        "coldest_at": "ପ୍ରାୟ {time} ବେଳେ ସବୁଠାରୁ ଅଧିକ ଥଣ୍ଡା ହେବ।",
+        "wake": "ଉଠନ୍ତୁ! ବର୍ତ୍ତମାନ ଆପଣଙ୍କ ଫସଲ ବଞ୍ଚାଇବାର ସମୟ।",
+        "feedback_q": "ଗତ ରାତିରେ ଆପଣଙ୍କ ଜମିରେ ତୁଷାର ପଡ଼ିଥିଲା କି? ହଁ କିମ୍ବା ନା ଦବାନ୍ତୁ।",
+        "no_frost_region": "ଆପଣଙ୍କ ଅଞ୍ଚଳରେ ତୁଷାର ପଡ଼େ ନାହିଁ। କିଛି କରିବାର ଆବଶ୍ୟକତା ନାହିଁ।",
+        "reason_clear_calm": "ଆକାଶ ସଫା ରହିବ ଓ ପବନ ବହିବ ନାହିଁ, ତେଣୁ ମାଟି ବହୁତ ଥଣ୍ଡା ହୋଇଯିବ।"
+      },
+      "ui": {"tonight": "ଆଜି ରାତି", "listen": "ଶୁଣନ୍ତୁ", "my_field": "ମୋ ଜମି", "crop": "ଫସଲ", "sowing_date": "ବୁଣିବା ତାରିଖ", "power_hours": "ବିଦ୍ୟୁତ ସମୟ", "yes": "ହଁ", "no": "ନା", "check": "ଆଜି ରାତି ଯାଞ୍ଚ କରନ୍ତୁ", "replay": "ପୁରୁଣା ତୁଷାର ରାତି ପୁଣି ଦେଖନ୍ତୁ"}
+    },
+    "ml": {
+      "native": "മലയാളം", "english": "Malayalam", "rtl": false, "polly_voice": null, "transcribe": null,
+      "time_format": "{period} {h}:{mm}", "periods": {"evening": "വൈകുന്നേരം", "night": "രാത്രി", "morning": "പുലർച്ചെ"},
+      "msg": {
+        "greeting": "നമസ്കാരം {name}.",
+        "risk_red": "അപകടം! ഇന്ന് രാത്രി നിങ്ങളുടെ {crop} വിളയിൽ മഞ്ഞുവീഴ്ചയ്ക്ക് വലിയ സാധ്യതയുണ്ട്.",
+        "risk_yellow": "ഇന്ന് രാത്രി നിങ്ങളുടെ {crop} വിളയിൽ മഞ്ഞുവീഴ്ച ഉണ്ടായേക്കാം. തയ്യാറായിരിക്കുക.",
+        "risk_green": "ഇന്ന് രാത്രി മഞ്ഞുവീഴ്ചയില്ല. നിങ്ങളുടെ {crop} വിള സുരക്ഷിതമാണ്. സമാധാനമായി ഉറങ്ങുക.",
+        "act_irrigate": "{start} മുതൽ {end} വരെ കൃഷിയിടത്തിൽ ചെറുതായി നനയ്ക്കുക.",
+        "act_smoke": "{time} മണിക്ക് കൃഷിയിടത്തിന്റെ വരമ്പിൽ പുകയിടുക.",
+        "act_cover": "സൂര്യാസ്തമയത്തിന് മുമ്പ് ചെറിയ ചെടികൾ വൈക്കോലോ പ്ലാസ്റ്റിക്കോ കൊണ്ട് മൂടുക.",
+        "coldest_at": "ഏകദേശം {time} മണിക്ക് ഏറ്റവും കൂടുതൽ തണുപ്പ് ഉണ്ടാകും.",
+        "wake": "എഴുന്നേൽക്കൂ! ഇപ്പോൾ നിങ്ങളുടെ വിള സംരക്ഷിക്കേണ്ട സമയമാണ്.",
+        "feedback_q": "ഇന്നലെ രാത്രി നിങ്ങളുടെ കൃഷിയിടത്തിൽ മഞ്ഞുവീഴ്ച ഉണ്ടായോ? അതെ അല്ലെങ്കിൽ ഇല്ല അമർത്തുക.",
+        "no_frost_region": "നിങ്ങളുടെ പ്രദേശത്ത് മഞ്ഞുവീഴ്ച ഉണ്ടാകാറില്ല. ഒന്നും ചെയ്യേണ്ടതില്ല.",
+        "reason_clear_calm": "ആകാശം തെളിഞ്ഞും കാറ്റില്ലാതെയും ഇരിക്കും, അതിനാൽ നിലം വളരെ തണുക്കും."
+      },
+      "ui": {"tonight": "ഇന്ന് രാത്രി", "listen": "കേൾക്കുക", "my_field": "എന്റെ കൃഷിയിടം", "crop": "വിള", "sowing_date": "വിതച്ച തീയതി", "power_hours": "വൈദ്യുതി സമയം", "yes": "അതെ", "no": "ഇല്ല", "check": "ഇന്ന് രാത്രി പരിശോധിക്കുക", "replay": "പഴയ മഞ്ഞുവീഴ്ച രാത്രി വീണ്ടും കാണുക"}
+    },
+    "pa": {
+      "native": "ਪੰਜਾਬੀ", "english": "Punjabi", "rtl": false, "polly_voice": null, "transcribe": null,
+      "time_format": "{period} {h}:{mm}", "periods": {"evening": "ਸ਼ਾਮ", "night": "ਰਾਤ", "morning": "ਸਵੇਰ"},
+      "msg": {
+        "greeting": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ {name} ਜੀ।",
+        "risk_red": "ਖ਼ਤਰਾ! ਅੱਜ ਰਾਤ ਤੁਹਾਡੀ {crop} ਦੀ ਫ਼ਸਲ 'ਤੇ ਕੋਰਾ ਪੈਣ ਦੀ ਪੂਰੀ ਸੰਭਾਵਨਾ ਹੈ।",
+        "risk_yellow": "ਅੱਜ ਰਾਤ ਤੁਹਾਡੀ {crop} ਦੀ ਫ਼ਸਲ 'ਤੇ ਕੋਰਾ ਪੈ ਸਕਦਾ ਹੈ। ਤਿਆਰ ਰਹੋ।",
+        "risk_green": "ਅੱਜ ਰਾਤ ਕੋਰਾ ਨਹੀਂ ਪਵੇਗਾ। ਤੁਹਾਡੀ {crop} ਦੀ ਫ਼ਸਲ ਸੁਰੱਖਿਅਤ ਹੈ। ਆਰਾਮ ਨਾਲ ਸੌਂਵੋ।",
+        "act_irrigate": "{start} ਤੋਂ {end} ਵਿਚਕਾਰ ਖੇਤ ਨੂੰ ਹਲਕਾ ਪਾਣੀ ਲਾਓ।",
+        "act_smoke": "{time} ਵਜੇ ਖੇਤ ਦੀ ਵੱਟ 'ਤੇ ਧੂੰਆਂ ਕਰੋ।",
+        "act_cover": "ਸੂਰਜ ਡੁੱਬਣ ਤੋਂ ਪਹਿਲਾਂ ਛੋਟੇ ਪੌਦਿਆਂ ਨੂੰ ਪਰਾਲੀ ਜਾਂ ਪਲਾਸਟਿਕ ਨਾਲ ਢੱਕ ਦਿਓ।",
+        "coldest_at": "ਸਭ ਤੋਂ ਵੱਧ ਠੰਢ ਲਗਭਗ {time} ਵਜੇ ਹੋਵੇਗੀ।",
+        "wake": "ਉੱਠੋ! ਹੁਣ ਆਪਣੀ ਫ਼ਸਲ ਬਚਾਉਣ ਦਾ ਸਮਾਂ ਹੈ।",
+        "feedback_q": "ਕੀ ਕੱਲ੍ਹ ਰਾਤ ਤੁਹਾਡੇ ਖੇਤ ਵਿੱਚ ਕੋਰਾ ਪਿਆ? ਹਾਂ ਜਾਂ ਨਾਂਹ ਦਬਾਓ।",
+        "no_frost_region": "ਤੁਹਾਡੇ ਇਲਾਕੇ ਵਿੱਚ ਕੋਰਾ ਨਹੀਂ ਪੈਂਦਾ। ਕੁਝ ਕਰਨ ਦੀ ਲੋੜ ਨਹੀਂ।",
+        "reason_clear_calm": "ਅਸਮਾਨ ਸਾਫ਼ ਰਹੇਗਾ ਅਤੇ ਹਵਾ ਰੁਕੀ ਰਹੇਗੀ, ਇਸ ਲਈ ਜ਼ਮੀਨ ਬਹੁਤ ਠੰਢੀ ਹੋ ਜਾਵੇਗੀ।"
+      },
+      "ui": {"tonight": "ਅੱਜ ਰਾਤ", "listen": "ਸੁਣੋ", "my_field": "ਮੇਰਾ ਖੇਤ", "crop": "ਫ਼ਸਲ", "sowing_date": "ਬਿਜਾਈ ਦੀ ਤਾਰੀਖ਼", "power_hours": "ਬਿਜਲੀ ਦੇ ਘੰਟੇ", "yes": "ਹਾਂ", "no": "ਨਾਂਹ", "check": "ਅੱਜ ਰਾਤ ਦੀ ਜਾਂਚ ਕਰੋ", "replay": "ਪੁਰਾਣੀ ਕੋਰੇ ਵਾਲੀ ਰਾਤ ਦੁਬਾਰਾ ਵੇਖੋ"}
+    },
+    "as": {
+      "native": "অসমীয়া", "english": "Assamese", "rtl": false, "polly_voice": null, "transcribe": null,
+      "time_format": "{period} {h}:{mm}", "periods": {"evening": "সন্ধিয়া", "night": "ৰাতি", "morning": "পুৱা"},
+      "msg": {
+        "greeting": "নমস্কাৰ {name}।",
+        "risk_red": "বিপদ! আজি ৰাতি আপোনাৰ {crop} শস্যত তুষাৰ পৰাৰ সম্ভাৱনা বেছি।",
+        "risk_yellow": "আজি ৰাতি আপোনাৰ {crop} শস্যত তুষাৰ পৰিব পাৰে। সাজু থাকক।",
+        "risk_green": "আজি ৰাতি তুষাৰ নপৰে। আপোনাৰ {crop} শস্য সুৰক্ষিত। নিশ্চিন্তে শুব।",
+        "act_irrigate": "{start}ৰ পৰা {end}ৰ ভিতৰত পথাৰত পাতলকৈ পানী দিয়ক।",
+        "act_smoke": "{time} বজাত পথাৰৰ আলিত ধোঁৱা দিয়ক।",
+        "act_cover": "বেলি মাৰ যোৱাৰ আগতে সৰু গছবোৰ খেৰ বা প্লাষ্টিকেৰে ঢাকি দিয়ক।",
+        "coldest_at": "প্ৰায় {time} বজাত আটাইতকৈ বেছি ঠাণ্ডা পৰিব।",
+        "wake": "উঠক! এতিয়া আপোনাৰ শস্য ৰক্ষা কৰাৰ সময়।",
+        "feedback_q": "কালি ৰাতি আপোনাৰ পথাৰত তুষাৰ পৰিছিলনে? হয় বা নহয় টিপক।",
+        "no_frost_region": "আপোনাৰ অঞ্চলত তুষাৰ নপৰে। একো কৰাৰ প্ৰয়োজন নাই।",
+        "reason_clear_calm": "আকাশ পৰিষ্কাৰ আৰু বতাহ নাথাকিব, সেয়েহে মাটি বহুত ঠাণ্ডা হ'ব।"
+      },
+      "ui": {"tonight": "আজি ৰাতি", "listen": "শুনক", "my_field": "মোৰ পথাৰ", "crop": "শস্য", "sowing_date": "সিঁচাৰ তাৰিখ", "power_hours": "বিদ্যুতৰ সময়", "yes": "হয়", "no": "নহয়", "check": "আজিৰ ৰাতি পৰীক্ষা কৰক", "replay": "পুৰণি তুষাৰৰ ৰাতি পুনৰ চাওক"}
+    }
+  }
+}
