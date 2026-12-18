@@ -111,7 +111,39 @@ def get_group(code: str) -> dict:
         raise NotFound("no village group with this code")
     farmers = [_public(f) for f in store.query(f"GROUP#{code}", "FARMER#")]
     farmers.sort(key=lambda f: f["created_at"])
-    return {**_public(meta), "farmers": farmers}
+    return {**_public(meta), "farmers": farmers, "protected": protected_summary(code)}
+
+
+def _season_start(today: date) -> date:
+    """Frost season runs October to March."""
+    return date(today.year if today.month >= 7 else today.year - 1, 10, 1)
+
+
+def protected_summary(code: str, today: date | None = None) -> dict:
+    """Estimated crop value protected this season: for every farmer-night the group was told to protect,
+    the expected loss avoided minus the cost of protecting. An estimate: it assumes the advice was followed."""
+    since = _season_start(today or now_ist().date()).isoformat()
+    items = [i for i in get_store().query(f"GROUP#{code.upper()}", "SAVED#") if i.get("night_of", "") >= since]
+    return {
+        "inr": int(round(sum(i["saved_inr"] for i in items), -2)),
+        "farmer_nights": len(items),
+        "nights": len({i["night_of"] for i in items}),
+        "since": since,
+        "estimate": True,
+    }
+
+
+def _record_protected(code: str, night_of: date, results: list[dict]) -> None:
+    store = get_store()
+    for r in results:
+        adv = r["advisory"]
+        if not adv["protect"]:
+            continue
+        saved = max(0, adv["expected_loss_inr"] - adv["action_cost_inr"])
+        # Same key for the same farmer and night: checking twice does not count twice.
+        store.put({"pk": f"GROUP#{code}", "sk": f"SAVED#{night_of.isoformat()}#{r['farmer']['id']}", "kind": "saved",
+                   "night_of": night_of.isoformat(), "farmer_id": r["farmer"]["id"], "saved_inr": saved,
+                   "expected_loss_inr": adv["expected_loss_inr"], "action_cost_inr": adv["action_cost_inr"]})
 
 
 def normalise_phone(value) -> str | None:
@@ -215,11 +247,14 @@ def check_group(code: str, night_of: date | None = None, correction_c: float | N
         correction_c = learned["correction_c"]
     night_of = night_of or tonight()
     night = _night_for(group["lat"], group["lon"], night_of)
+    from .terrain import terrain_for
+
+    land = terrain_for(group["lat"], group["lon"])
     results = []
     for f in group["farmers"]:
         req = advisor.FieldRequest(
             lat=group["lat"], lon=group["lon"], crop=f["crop"], sowing_date=_sowing_date(f, night_of),
-            area_acres=f["area_acres"], pump=f["pump"], correction_c=correction_c,
+            area_acres=f["area_acres"], pump=f["pump"], correction_c=correction_c, terrain=land,
         )
         adv = advisor.advise(req, night).to_dict()
         adv.pop("hourly", None)
@@ -231,6 +266,8 @@ def check_group(code: str, night_of: date | None = None, correction_c: float | N
             "message": messages.render(adv, f["lang"], f["name"]),
         })
     results.sort(key=lambda r: (RISK_ORDER.get(r["advisory"]["risk"], 9), r["farmer"]["name"]))
+    if night_of >= tonight():  # live checks only: replays of past nights never count
+        _record_protected(group["code"], night_of, results)
     counts = {k: sum(1 for r in results if r["advisory"]["risk"] == k) for k in RISK_ORDER}
     coldest = min((r["advisory"]["coldest_at"] for r in results), default=None)
     return {
@@ -241,6 +278,7 @@ def check_group(code: str, night_of: date | None = None, correction_c: float | N
         "protect": sum(1 for r in results if r["advisory"]["protect"]),
         "coldest_at": coldest,
         "correction": {**learned, "used_c": correction_c},
+        "protected": protected_summary(group["code"]),
         "results": results,
     }
 

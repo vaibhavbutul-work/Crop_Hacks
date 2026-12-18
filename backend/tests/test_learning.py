@@ -93,3 +93,23 @@ def test_group_check_uses_the_learned_correction(warm_model, monkeypatch):
     assert after["results"][0]["advisory"]["min_leaf_c"] < before["results"][0]["advisory"]["min_leaf_c"]
     # An explicit value (the demo replay) still wins.
     assert village.check_group(g["code"], correction_c=1.5)["correction"]["used_c"] == 1.5
+
+
+def test_protected_counter_counts_live_nights_once(warm_model, monkeypatch):
+    monkeypatch.setattr(village, "_night_for", lambda lat, lon, d, with_ensemble=True: warm_model)
+    g = village.create_group({"village": "P", "volunteer": "S", "lat": 27.61, "lon": 75.14, "lang": "hi"})
+    village.add_farmer(g["code"], {"name": "R", "crop": "tomato", "sown_days": 60, "area_acres": 2})
+    live = village.check_group(g["code"], correction_c=3.0)       # cold enough to say "protect"
+    assert live["results"][0]["advisory"]["protect"]
+    first = live["protected"]
+    assert first["farmer_nights"] == 1 and first["inr"] >= 0 and first["estimate"]
+    again = village.check_group(g["code"], correction_c=3.0)["protected"]
+    assert again["farmer_nights"] == 1                              # same night: not counted twice
+    replay = village.check_group(g["code"], night_of=date(2023, 1, 15), correction_c=3.0)["protected"]
+    assert replay["farmer_nights"] == 1                             # past nights never count
+    assert village.get_group(g["code"])["protected"]["farmer_nights"] == 1
+
+
+def test_season_start():
+    assert village._season_start(date(2027, 1, 20)) == date(2026, 10, 1)
+    assert village._season_start(date(2026, 11, 2)) == date(2026, 10, 1)

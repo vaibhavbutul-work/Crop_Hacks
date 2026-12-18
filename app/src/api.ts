@@ -48,6 +48,7 @@ export type Action = { type: "irrigate" | "smoke" | "cover"; start: string | nul
 
 export type Advisory = {
   night_of: string;
+  terrain?: { field_m: number; surroundings_m: number; lower_by_m: number; pooling_c: number } | null;
   risk: "red" | "yellow" | "green" | "none_region";
   protect: boolean;
   probability: number;
@@ -150,12 +151,13 @@ export type Farmer = {
   id: string; name: string; crop: string; sown_days: number | null; registered_on: string;
   pump: Pump; area_acres: number; lang: string; phone: string | null; created_at: string; updated_at?: string;
 };
-export type Group = { code: string; village: string; volunteer: string; lat: number; lon: number; lang: string; created_at: string; farmers: Farmer[] };
+export type Protected = { inr: number; farmer_nights: number; nights: number; since: string; estimate: boolean };
+export type Group = { code: string; village: string; volunteer: string; lat: number; lon: number; lang: string; created_at: string; farmers: Farmer[]; protected?: Protected };
 export type GroupResult = { farmer: Farmer; crop_name: string; advisory: Advisory; message: Message };
 export type GroupCheck = {
   group: Pick<Group, "code" | "village" | "volunteer" | "lat" | "lon" | "lang">;
   night_of: string; source: string; protect: number; coldest_at: string | null;
-  counts: Record<Advisory["risk"], number>; results: GroupResult[];
+  counts: Record<Advisory["risk"], number>; results: GroupResult[]; protected?: Protected;
 };
 
 export const createGroup = (b: { village: string; volunteer: string; lat: number; lon: number; lang: string }) =>

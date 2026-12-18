@@ -14,7 +14,7 @@ Routes
   POST /replay     same body + {"date": "2023-01-16"}   (real past night, ERA5 reanalysis)
   POST /feedback   {lat, lon, frost: yes|no, night_of?, device?, farmer_id?, crop?}  morning answer -> learned correction
   GET  /correction?lat=..&lon=..   the correction learned for that ~11 km cell
-  POST /speak      {text, lang}   MP3 from Amazon Polly (hi, en), cached in S3; 404 when no voice
+  GET|POST /speak  {text, lang}   MP3 from Amazon Polly (hi, en), cached in S3; 404 when no voice
   POST /card       {advisory, message, crop_name, place, farmer?}  -> picture card SVG
 
   Paala Mitra (village volunteer)
@@ -45,7 +45,7 @@ import json
 import re
 from datetime import date, datetime, timedelta, timezone
 
-from . import advisor, card, crops, learning, messages, notify, region, speech, village, weather
+from . import advisor, card, crops, learning, messages, notify, region, speech, terrain, village, weather
 
 IST = timezone(timedelta(hours=5, minutes=30))
 CORS = {
@@ -97,6 +97,7 @@ def _field_request(body: dict) -> advisor.FieldRequest:
         pump=body.get("pump") or "electric",
         power_slots=body.get("power_slots") or None,
         correction_c=_correction(body, lat, lon),
+        terrain=terrain.terrain_for(lat, lon),
     )
 
 
@@ -177,14 +178,17 @@ def lambda_handler(event: dict, context=None) -> dict:  # noqa: ARG001
             except (KeyError, ValueError) as e:
                 raise BadRequest("lat and lon are required") from e
             return _resp(200, learning.correction_for(lat, lon, _tonight()))
-        if method == "POST" and path == "/speak":
-            body = json.loads(event.get("body") or "{}")
+        if path == "/speak" and method in ("GET", "POST"):
+            body = json.loads(event.get("body") or "{}") if method == "POST" else query
             try:
                 audio = speech.speak(body.get("text", ""), body.get("lang") or messages.DEFAULT_LANG)
             except speech.NoVoice as e:
                 return _resp(404, {"error": str(e)})
             except ValueError as e:
                 raise BadRequest(str(e)) from e
+            except Exception as e:  # noqa: BLE001 - no AWS credentials locally, or Polly unavailable
+                print(f"speak unavailable: {e!r}")
+                return _resp(503, {"error": "voice service not available; use the phone's voice"})
             return {"statusCode": 200, "isBase64Encoded": True, "body": base64.b64encode(audio).decode("ascii"),
                     "headers": {"content-type": "audio/mpeg", "cache-control": "public, max-age=86400", **CORS}}
         if method == "POST" and path == "/feedback":

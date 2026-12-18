@@ -1,10 +1,12 @@
-import * as Speech from "expo-speech";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+
+import * as voice from "../voice";
+import { alarmSetFor, cancelWakeAlarm, ringNow, setRingHandler, setWakeAlarm, stopRinging } from "../alarm";
 
 import { sendFeedback, type AdvisoryResponse, type Correction, type Lang } from "../api";
 import { remember } from "../share";
-import { colors, radius, riskStyle, speechCode } from "../theme";
+import { colors, radius, riskStyle } from "../theme";
 import PictureCard from "../PictureCard";
 import { Card, clock, CropPhoto, Header, Icon, Label, PrimaryButton, type IconName } from "../ui";
 
@@ -35,8 +37,27 @@ export default function TonightScreen({ lang, place, lat, lon, cropId, cropName,
   const [feedback, setFeedback] = useState<"yes" | "no" | null>(null);
   const [showCard, setShowCard] = useState(false);
 
-  useEffect(() => () => void Speech.stop(), []);
+  useEffect(() => () => voice.stop(), []);
   const [learned, setLearned] = useState<Correction | null>(null);
+  const [alarmAt, setAlarmAt] = useState<string | null>(alarmSetFor());
+  const [alarmMsg, setAlarmMsg] = useState<string | null>(null);
+  const [ring, setRing] = useState<{ title: string; body: string } | null>(null);
+  useEffect(() => {
+    setRingHandler((title, body) => setRing({ title, body }));
+    return () => setRingHandler(null);
+  }, []);
+
+  async function toggleAlarm(at: string, title: string, body: string) {
+    setAlarmMsg(null);
+    if (alarmAt === at) {
+      await cancelWakeAlarm();
+      setAlarmAt(null);
+      return;
+    }
+    const r = await setWakeAlarm(new Date(at), title, body);
+    if (r.ok) setAlarmAt(at);
+    else setAlarmMsg(r.reason);
+  }
   const [fbErr, setFbErr] = useState<string | null>(null);
   useEffect(() => { setFeedback(null); setLearned(null); setFbErr(null); }, [data]);
 
@@ -57,18 +78,12 @@ export default function TonightScreen({ lang, place, lat, lon, cropId, cropName,
 
   function toggleSpeech(text: string) {
     if (speaking) {
-      Speech.stop();
+      voice.stop();
       setSpeaking(false);
       return;
     }
     setSpeaking(true);
-    Speech.speak(text, {
-      language: speechCode[lang.code],
-      rate: 0.9,
-      onDone: () => setSpeaking(false),
-      onStopped: () => setSpeaking(false),
-      onError: () => setSpeaking(false),
-    });
+    void voice.speak(text, lang.code, () => setSpeaking(false));
   }
 
   const adv = data?.advisory;
@@ -168,7 +183,39 @@ export default function TonightScreen({ lang, place, lat, lon, cropId, cropName,
                 </View>
               </View>
             )}
+            {adv.wake_at && (
+              <View style={styles.alarmRow}>
+                {mode.replay ? (
+                  <Pressable onPress={() => ringNow(`Jaago! ${clock(adv.wake_at)}`, msg.wake_text ?? "")} accessibilityRole="button"
+                    style={styles.alarmBtn}>
+                    <Icon name="bell-ring-outline" size={20} color={colors.primary} />
+                    <Text style={styles.alarmBtnText}>Hear the wake-up alarm now (demo)</Text>
+                  </Pressable>
+                ) : (
+                  <Pressable onPress={() => toggleAlarm(adv.wake_at!, `Jaago! ${clock(adv.wake_at)}`, msg.wake_text ?? "")}
+                    accessibilityRole="button" style={[styles.alarmBtn, alarmAt === adv.wake_at && styles.alarmBtnOn]}>
+                    <Icon name={alarmAt === adv.wake_at ? "alarm-check" : "alarm-plus"} size={20} color={alarmAt === adv.wake_at ? "#fff" : colors.primary} />
+                    <Text style={[styles.alarmBtnText, alarmAt === adv.wake_at && { color: "#fff" }]}>
+                      {alarmAt === adv.wake_at ? `Alarm set for ${clock(adv.wake_at)} · tap to cancel` : `Set wake-up alarm for ${clock(adv.wake_at)}`}
+                    </Text>
+                  </Pressable>
+                )}
+                {alarmAt === adv.wake_at && !mode.replay && (
+                  <Text style={styles.learnSub}>On the website the alarm rings only while this page stays open. In the phone app it rings even if the app is closed.</Text>
+                )}
+                {alarmMsg && <Text style={styles.learnSub}>{alarmMsg}</Text>}
+              </View>
+            )}
 
+            {adv.terrain && adv.terrain.pooling_c > 0 && (
+              <View style={styles.terrain}>
+                <Icon name="image-filter-hdr" size={22} color={colors.primary} />
+                <Text style={styles.terrainText}>
+                  Your field lies about {adv.terrain.lower_by_m} m lower than the land around it. On clear, still nights cold air
+                  collects there, so we count it up to {adv.terrain.pooling_c.toFixed(1)} °C colder than the forecast.
+                </Text>
+              </View>
+            )}
             <NightChart hourly={adv.hourly} coldest={adv.coldest_at} />
 
             {!mode.replay && (
@@ -204,6 +251,18 @@ export default function TonightScreen({ lang, place, lat, lon, cropId, cropName,
           </>
         )}
       </ScrollView>
+      {ring && (
+        <Modal transparent animationType="none" onRequestClose={() => { stopRinging(); setRing(null); }}>
+          <View style={styles.ringBack}>
+            <Icon name="alarm" size={96} color="#fff" />
+            <Text style={styles.ringTitle}>{ring.title}</Text>
+            <Text style={[styles.ringBody, rtl]}>{ring.body}</Text>
+            <Pressable onPress={() => { stopRinging(); setRing(null); }} accessibilityRole="button" style={styles.ringStop}>
+              <Text style={styles.ringStopText}>Stop</Text>
+            </Pressable>
+          </View>
+        </Modal>
+      )}
       {showCard && adv && msg && (
         <PictureCard lang={lang} advisory={adv} message={msg} cropName={cropName} place={place.split(",")[0]} onClose={() => setShowCard(false)} />
       )}
@@ -303,6 +362,20 @@ const styles = StyleSheet.create({
   barHour: { fontSize: 10, color: colors.faint, marginTop: 4 },
   feedbackQ: { fontSize: 17, fontWeight: "600", color: colors.ink },
   feedbackRow: { flexDirection: "row", gap: 10 },
+  alarmRow: { gap: 6 },
+  terrain: { flexDirection: "row", gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.primarySoft, alignItems: "center" },
+  terrainText: { flex: 1, fontSize: 14, color: colors.ink, lineHeight: 20 },
+  alarmBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 12, paddingHorizontal: 14,
+    borderRadius: radius.md, borderWidth: 2, borderColor: colors.primary, backgroundColor: "#fff",
+  },
+  alarmBtnOn: { backgroundColor: colors.primary },
+  alarmBtnText: { fontSize: 16, fontWeight: "700", color: colors.primary },
+  ringBack: { flex: 1, backgroundColor: "#A3311F", alignItems: "center", justifyContent: "center", gap: 18, padding: 24 },
+  ringTitle: { fontSize: 40, fontWeight: "800", color: "#fff", textAlign: "center" },
+  ringBody: { fontSize: 22, color: "#fff", textAlign: "center", lineHeight: 30 },
+  ringStop: { backgroundColor: "#fff", borderRadius: 999, paddingVertical: 18, paddingHorizontal: 64 },
+  ringStopText: { fontSize: 24, fontWeight: "800", color: "#A3311F" },
   fb: {
     flex: 1, flexDirection: "row", gap: 8, paddingVertical: 14, borderRadius: radius.md, borderWidth: 1,
     borderColor: colors.line, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceAlt,

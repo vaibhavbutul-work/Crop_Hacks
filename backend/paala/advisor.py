@@ -27,7 +27,8 @@ class FieldRequest:
     area_acres: float = 1.0
     pump: str = "electric"                  # electric | diesel | solar | canal | none (rain-fed)
     power_slots: list[dict] | None = None   # [{"start": "22:00", "end": "04:00"}]
-    correction_c: float = 0.0               # learned village bias (see feedback.py)
+    correction_c: float = 0.0               # learned village bias (see learning.py)
+    terrain: dict | None = None             # low-lying field (see terrain.py)
     value_inr_per_acre: float | None = None
 
 
@@ -63,6 +64,7 @@ class Advisory:
     ensemble_members: int
     cell: str
     hourly: list[dict] = field(default_factory=list)  # for the app's night chart
+    terrain: dict | None = None                        # low-lying field info, shown to the farmer
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -81,7 +83,8 @@ def advise(req: FieldRequest, night: NightWeather) -> Advisory:
 
     night_of = night.night_of
     crop, stage = _resolve_stage(req, night_of)
-    a = frost.assess(night, stage.critical_c, req.correction_c)
+    pooling_c = float((req.terrain or {}).get("pooling_c") or 0.0)
+    a = frost.assess(night, stage.critical_c, req.correction_c, pooling_c)
     risk = frost.risk_level(a.probability)
 
     # Places where frost is practically impossible (warm southern plains) get a clear "no risk" message.
@@ -150,4 +153,5 @@ def advise(req: FieldRequest, night: NightWeather) -> Advisory:
         ensemble_members=a.members,
         cell=cell_key(req.lat, req.lon),
         hourly=hourly,
+        terrain=req.terrain if pooling_c > 0 else None,
     )

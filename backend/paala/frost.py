@@ -46,14 +46,17 @@ class FrostAssessment:
     members: int
 
 
-def assess(night: NightWeather, critical_c: float, correction_c: float = 0.0) -> FrostAssessment:
+def assess(night: NightWeather, critical_c: float, correction_c: float = 0.0, pooling_c: float = 0.0) -> FrostAssessment:
     """Assess frost risk for one night.
 
     correction_c: learned per-village bias in deg C. Positive means the village runs colder
     than the forecast says (e.g. a low-lying valley), so we subtract it from leaf temps.
+    pooling_c: extra cooling for a field lower than its surroundings (terrain.py). It is scaled by each hour's
+    radiative cooling, so it only counts on clear, calm hours when cold air drains downhill.
     """
     offsets = [radiative_offset(c, w, t, d) for c, w, t, d in zip(night.cloud, night.wind, night.temp, night.dew)]
-    leaf = [t - o - correction_c for t, o in zip(night.temp, offsets)]
+    pool = [pooling_c * o / MAX_RADIATIVE_OFFSET_C for o in offsets]
+    leaf = [t - o - p - correction_c for t, o, p in zip(night.temp, offsets, pool)]
 
     valid = [(v, i) for i, v in enumerate(leaf) if not math.isnan(v)]
     if not valid:
@@ -71,7 +74,7 @@ def assess(night: NightWeather, critical_c: float, correction_c: float = 0.0) ->
     if night.members:
         hits = 0
         for member in night.members:
-            member_min = min(m - o - correction_c for m, o in zip(member, offsets))
+            member_min = min(m - o - p - correction_c for m, o, p in zip(member, offsets, pool))
             if member_min <= critical_c:
                 hits += 1
         probability = hits / len(night.members)

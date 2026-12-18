@@ -1,5 +1,4 @@
 // Paala Mitra: one volunteer registers farmers who have no smartphone and checks tonight for all of them.
-import * as Speech from "expo-speech";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -8,9 +7,10 @@ import {
   type Crop, type Farmer, type Group, type GroupCheck, type GroupResult, type Lang, type NotifyResult, type Pump,
 } from "../api";
 import PictureCard from "../PictureCard";
+import * as voice from "../voice";
 import PlacePicker, { type PickedPlace } from "../PlacePicker";
 import { remember } from "../share";
-import { colors, radius, riskStyle, speechCode } from "../theme";
+import { colors, radius, riskStyle } from "../theme";
 import { Card, Chip, clock, CropPhoto, ErrorText, Header, Icon, Input, Label, PrimaryButton, SecondaryButton, type IconName } from "../ui";
 
 const REPLAY_NIGHT = "2023-01-15";
@@ -156,7 +156,9 @@ function GroupView({ lang, languages, crops, group, onChange, onLeave, onSmoke }
     setErr(null);
     setSent(null);
     try {
-      setCheck(await checkGroup(group.code, modeBody(r)));
+      const res = await checkGroup(group.code, modeBody(r));
+      setCheck(res);
+      if (res.protected) onChange({ ...group, protected: res.protected });
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -201,6 +203,19 @@ function GroupView({ lang, languages, crops, group, onChange, onLeave, onSmoke }
           <Text style={s.code} selectable>{group.code}</Text>
         </View>
       </View>
+
+      {group.protected && group.protected.farmer_nights > 0 && (
+        <View style={s.saved}>
+          <Icon name="shield-check-outline" size={28} color={colors.safe} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.savedInr}>₹{group.protected.inr.toLocaleString("en-IN")}</Text>
+            <Text style={s.savedText}>
+              crop value protected this winter (estimate) · {group.protected.farmer_nights} farmer-{group.protected.farmer_nights === 1 ? "night" : "nights"} over {group.protected.nights} {group.protected.nights === 1 ? "night" : "nights"} with a warning
+            </Text>
+            <Text style={s.savedFine}>Expected frost loss avoided minus the cost of protecting, if the advice was followed.</Text>
+          </View>
+        </View>
+      )}
 
       <Card>
         <Label icon="account-multiple-outline">{ui.farmers}</Label>
@@ -364,16 +379,13 @@ function AddFarmer({ lang, languages, crops, group, initial, onAdded, onClose }:
 function CheckResults({ lang, check, onCard, onSmoke }: { lang: Lang; check: GroupCheck; onCard: (r: GroupResult) => void; onSmoke: () => void }) {
   const ui = lang.ui;
   const [speaking, setSpeaking] = useState<string | null>(null);
-  useEffect(() => () => void Speech.stop(), []);
+  useEffect(() => () => voice.stop(), []);
 
   function speak(r: GroupResult) {
-    Speech.stop();
+    voice.stop();
     if (speaking === r.farmer.id) { setSpeaking(null); return; }
     setSpeaking(r.farmer.id);
-    Speech.speak(r.message.text, {
-      language: speechCode[r.message.lang], rate: 0.9,
-      onDone: () => setSpeaking(null), onStopped: () => setSpeaking(null), onError: () => setSpeaking(null),
-    });
+    void voice.speak(r.message.text, r.message.lang, () => setSpeaking(null));
   }
 
   const c = check.counts;
@@ -565,6 +577,10 @@ const s = StyleSheet.create({
   actText: { fontSize: 14, fontWeight: "600", color: colors.primary },
   leave: { alignSelf: "center", padding: 8 },
   haveCode: { fontSize: 15, fontWeight: "600", color: colors.ink },
+  saved: { flexDirection: "row", gap: 12, alignItems: "center", padding: 14, borderRadius: radius.md, backgroundColor: colors.safeSoft },
+  savedInr: { fontSize: 26, fontWeight: "800", color: colors.safe },
+  savedText: { fontSize: 14, color: colors.ink },
+  savedFine: { fontSize: 12, color: colors.muted, marginTop: 2 },
   editBtn: {
     flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 6, paddingHorizontal: 10,
     borderRadius: radius.sm, borderWidth: 1, borderColor: colors.primary, marginRight: 6,

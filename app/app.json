@@ -28,7 +28,14 @@
           "photosPermission": "Choose a photo of the frost damage on your crop for your damage record.",
           "cameraPermission": "Take a photo of the frost damage on your crop for your damage record."
         }
-      ]
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#25563B"
+        }
+      ],
+      "expo-audio"
     ]
   }
 }

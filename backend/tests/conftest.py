@@ -52,3 +52,11 @@ def _isolated_store(tmp_path):
     store.set_store(store.LocalStore(tmp_path / "isolated.json"))
     yield
     store.set_store(None)
+
+
+@pytest.fixture(autouse=True)
+def _flat_terrain(monkeypatch):
+    """No network in tests: every field is flat unless a test says otherwise."""
+    from paala import terrain
+
+    monkeypatch.setattr(terrain, "_lookup", lambda lat, lon: None)
