@@ -44,8 +44,10 @@ import base64
 import json
 import re
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 
-from . import advisor, card, crops, learning, messages, notify, region, speech, terrain, village, weather
+from . import advisor, agent, card, crops, events, learning, messages, notify, region, speech, terrain, village, weather
+from .store import get_store
 
 IST = timezone(timedelta(hours=5, minutes=30))
 CORS = {
@@ -146,7 +148,60 @@ def handle_crops(lang: str) -> dict:
     }
 
 
+_QUIET = ("/events", "/viz", "/health")
+
+
 def lambda_handler(event: dict, context=None) -> dict:  # noqa: ARG001
+    """API Gateway entry point. Each request (except the drawing's own polling) becomes one live event."""
+    method = event.get("requestContext", {}).get("http", {}).get("method", event.get("httpMethod", "GET"))
+    path = event.get("rawPath") or event.get("path") or "/"
+    if method == "OPTIONS" or path.startswith(_QUIET) or path in ("/", "/favicon.ico"):
+        return _viz_routes(method, path, event) or _handle(event)
+    with events.span("api", f"{method} {_route_label(path)}") as ev:
+        events.touch("apigw")
+        events.touch("lambda", "ApiFunction")
+        res = _handle(event)
+        if ev is not None:
+            ev["info"]["status"] = res["statusCode"]
+        return res
+
+
+def _route_label(path: str) -> str:
+    """/groups/AB12CD/farmers/XY9Z -> /groups/{code}/farmers/{id}: no personal data in events."""
+    path = re.sub(r"PP-\d{8}-[A-Z0-9]{4}", "{record}", path)
+    parts = path.strip("/").split("/")
+    out = []
+    for i, part in enumerate(parts):
+        prev = parts[i - 1] if i else ""
+        out.append("{code}" if prev in ("groups", "smoke") else "{id}" if prev in ("farmers", "photos") else part)
+    return "/" + "/".join(out)
+
+
+VIZ_HTML = Path(__file__).with_name("viz") / "index.html"
+
+
+def _viz_routes(method: str, path: str, event: dict) -> dict | None:
+    query = event.get("queryStringParameters") or {}
+    if method == "GET" and path == "/events":
+        return _resp(200, {**events.since(query.get("after")), "store": events.store_kind()})
+    if method == "GET" and path == "/viz/state":
+        return _resp(200, _viz_state())
+    if method == "GET" and path in ("/viz", "/viz/"):
+        return {"statusCode": 200, "body": VIZ_HTML.read_text(encoding="utf-8"),
+                "headers": {"content-type": "text/html; charset=utf-8", "cache-control": "no-store", **CORS}}
+    return None
+
+
+def _viz_state() -> dict:
+    """Counts for the drawing's title block (no personal data)."""
+    store = get_store()
+    groups = store.query("GROUPS", "GROUP#")
+    farmers = sum(len(store.query(f"GROUP#{g['code']}", "FARMER#")) for g in groups)
+    return {"store": events.store_kind(), "groups": len(groups), "farmers": farmers,
+            "ai": agent.provider(), "messaging": [p.channel for p in notify.providers()]}
+
+
+def _handle(event: dict) -> dict:
     method = event.get("requestContext", {}).get("http", {}).get("method", event.get("httpMethod", "GET"))
     path = event.get("rawPath") or event.get("path") or "/"
     query = event.get("queryStringParameters") or {}

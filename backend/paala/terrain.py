@@ -20,6 +20,8 @@ import urllib.parse
 import urllib.request
 from functools import lru_cache
 
+from .events import touch
+
 ELEVATION_URL = "https://api.open-meteo.com/v1/elevation"
 RING_KM = 3.0
 C_PER_100M = 2.0
@@ -36,6 +38,7 @@ def _ring(lat: float, lon: float) -> list[tuple[float, float]]:
 def _elevations(points: list[tuple[float, float]]) -> list[float]:
     q = urllib.parse.urlencode({"latitude": ",".join(f"{p[0]:.4f}" for p in points),
                                 "longitude": ",".join(f"{p[1]:.4f}" for p in points)})
+    touch("open-meteo", "elevation")
     req = urllib.request.Request(f"{ELEVATION_URL}?{q}", headers={"User-Agent": "paala-pehredaar/1.0"})
     with urllib.request.urlopen(req, timeout=5) as r:
         return [float(x) for x in json.load(r)["elevation"]]

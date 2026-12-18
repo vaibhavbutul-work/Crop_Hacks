@@ -21,6 +21,7 @@ from datetime import date, timedelta
 
 from . import frost, weather
 from .store import get_store, new_code
+from .events import touch
 
 FROST_AT_C = 0.0        # visible frost on leaves forms around 0 °C leaf temperature
 SPREAD_C = 1.0          # how fuzzy a farmer's yes/no is around that temperature
@@ -96,6 +97,7 @@ def record(body: dict, today: date) -> dict:
 
 def correction_for(lat: float, lon: float, today: date | None = None) -> dict:
     """The learned correction for the forecast cell around (lat, lon)."""
+    touch("learning", "correction")
     cell = weather.cell_key(lat, lon)
     since = ((today or date.today()) - timedelta(days=WINDOW_DAYS)).isoformat()
     items = [i for i in get_store().query(f"CELL#{cell}", "FB#") if i.get("night_of", "") >= since]

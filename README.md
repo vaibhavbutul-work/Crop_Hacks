@@ -102,6 +102,19 @@ python tools/local_aws.py up; python tools/local_aws.py lambda   # then: api, ni
 ```
 Step by step: [`docs/LOCAL_AWS.md`](docs/LOCAL_AWS.md). Once the account is active, `sam deploy` puts the same thing on AWS.
 
+## See it working: the live system drawing
+Open **`/viz`** on the backend (for example http://localhost:8787/viz). It is the architecture drawn like an engineering
+assembly sheet: a numbered parts list, drafting line conventions and a title block. It is **driven by the running
+system**: every API request and every step of the nightly Step Functions run records which parts it really touched
+(DynamoDB, S3, Open-Meteo, the frost engine, SNS ...). A packet then travels that exact path on the drawing, and the
+activity log says what happened. Nothing personal is recorded.
+
+- **Zoom**: scroll, or click a part. Close up, each part shows its inner detail, such as the frost formula, the Step Functions states, or the DynamoDB item types.
+- **Exploded view** (`E`): the parts lift apart along assembly lines and show their layers, then snap back together.
+- **Replay recent** (`R`): plays the last events again, which is useful for the video.
+
+One HTML file with no libraries ([`backend/paala/viz/index.html`](backend/paala/viz/index.html)). It works offline and is served by the same Lambda.
+
 ## Documents
 - [Submission writeup](docs/SUBMISSION.md) · [Demo video script](docs/VIDEO_SCRIPT.md) · [Cost per 1,000 farmers](docs/COST.md) (≈ ₹7 per farmer per winter)
 - [Backtest](docs/backtest.md) · [Try it on a phone](docs/PHONE.md) · [Deploy to AWS](docs/DEPLOY.md) · [AWS stack on the laptop](docs/LOCAL_AWS.md)
@@ -110,7 +123,7 @@ Step by step: [`docs/LOCAL_AWS.md`](docs/LOCAL_AWS.md). Once the account is acti
 ```bash
 # backend (Python 3.12, standard library only)
 cd backend
-python -m pytest -q          # 104 tests
+python -m pytest -q          # 109 tests
 python local_server.py       # http://localhost:8787
 
 # app

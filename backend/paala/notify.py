@@ -22,6 +22,7 @@ from datetime import date
 from typing import Protocol
 
 from . import village
+from .events import span, touch
 from .store import get_store
 
 
@@ -41,6 +42,7 @@ class SnsSms:
         self.sender_id = os.environ.get("SMS_SENDER_ID")
 
     def send(self, phone: str, text: str, lang: str) -> dict:
+        touch("sns", "SMS")
         attrs = {"AWS.SNS.SMS.SMSType": {"DataType": "String", "StringValue": "Transactional"}}
         if self.sender_id:
             attrs["AWS.SNS.SMS.SenderID"] = {"DataType": "String", "StringValue": self.sender_id}
@@ -61,6 +63,7 @@ class WhatsAppSocial:
         self.template = os.environ.get("WHATSAPP_TEMPLATE", "frost_alert")
 
     def send(self, phone: str, text: str, lang: str) -> dict:
+        touch("eum-social", "WhatsApp")
         message = {
             "messaging_product": "whatsapp", "to": phone, "type": "template",
             "template": {
@@ -168,6 +171,11 @@ def list_groups(event=None, context=None) -> dict:  # noqa: ARG001
     The 6 PM schedule starts the run with {}. A demo run can pass {"night_of": "2023-01-15", "correction_c": 1.5}
     to replay a past cold wave through the same pipeline.
     """
+    with span("stepfunctions", "ListGroups"):
+        return _list_groups(event)
+
+
+def _list_groups(event) -> dict:
     event = event or {}
     extra = {k: event[k] for k in ("night_of", "correction_c") if event.get(k) is not None}
     return {"groups": [{"code": g["code"], **extra} for g in get_store().query("GROUPS", "GROUP#")]}
@@ -175,6 +183,14 @@ def list_groups(event=None, context=None) -> dict:  # noqa: ARG001
 
 def notify_one(event, context=None) -> dict:  # noqa: ARG001
     """Step 2 (run in parallel by a Map state): check one group and message its at-risk farmers."""
+    with span("stepfunctions", "NotifyGroup", group=event.get("code"), replay=event.get("night_of")) as ev:
+        out = _notify_one(event)
+        if ev is not None:
+            ev["info"].update(messages=out["messages"], sent=out["sent"])
+        return out
+
+
+def _notify_one(event) -> dict:
     night = date.fromisoformat(event["night_of"]) if event.get("night_of") else None
     corr = float(event["correction_c"]) if event.get("correction_c") is not None else None
     r = notify_group(event["code"], night, corr)

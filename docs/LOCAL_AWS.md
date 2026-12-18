@@ -60,6 +60,10 @@ python tools/local_aws.py nightly 2023-01-15
 
 ## See what happened
 
+Live, as a drawing: open http://localhost:8787/viz while you run `nightly` (see the README).
+
+As text:
+
 ```powershell
 python tools/local_aws.py show
 ```

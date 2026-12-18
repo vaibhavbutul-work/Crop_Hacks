@@ -21,6 +21,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Protocol
 
+from .events import touch
+
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I/L: easy to read out over the phone
 
 
@@ -54,6 +56,7 @@ class LocalStore:
         tmp.replace(self.path)
 
     def put(self, item: dict) -> dict:
+        touch("dynamodb", "write")
         with self._lock:
             data = self._load()
             data.setdefault(item["pk"], {})[item["sk"]] = item
@@ -61,10 +64,12 @@ class LocalStore:
         return item
 
     def get(self, pk: str, sk: str) -> dict | None:
+        touch("dynamodb", "read")
         with self._lock:
             return self._load().get(pk, {}).get(sk)
 
     def query(self, pk: str, sk_prefix: str = "") -> list[dict]:
+        touch("dynamodb", "query")
         with self._lock:
             items = self._load().get(pk, {})
         return [items[k] for k in sorted(items) if k.startswith(sk_prefix)]
@@ -102,15 +107,19 @@ class DynamoStore:
         self.table = boto3.resource("dynamodb").Table(table_name)
 
     def put(self, item: dict) -> dict:
+        touch("dynamodb", "write")
         self.table.put_item(Item=_to_dynamo(item))
         return item
 
     def get(self, pk: str, sk: str) -> dict | None:
+        touch("dynamodb", "read")
         res = self.table.get_item(Key={"pk": pk, "sk": sk})
         return _from_dynamo(res["Item"]) if "Item" in res else None
 
     def query(self, pk: str, sk_prefix: str = "") -> list[dict]:
         from boto3.dynamodb.conditions import Key
+
+        touch("dynamodb", "query")
 
         cond = Key("pk").eq(pk) & Key("sk").begins_with(sk_prefix) if sk_prefix else Key("pk").eq(pk)
         items, kwargs = [], {"KeyConditionExpression": cond}

@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 from typing import Protocol
 
+from .events import touch
+
 
 class Blobs(Protocol):
     def put(self, key: str, data: bytes, content_type: str) -> None: ...
@@ -22,12 +24,14 @@ class LocalBlobs:
         return p
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
+        touch("s3", "put")
         p = self._path(key)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data)
         p.with_suffix(p.suffix + ".type").write_text(content_type, encoding="utf-8")
 
     def get(self, key: str) -> tuple[bytes, str] | None:
+        touch("s3", "get")
         p = self._path(key)
         if not p.exists():
             return None
@@ -43,9 +47,11 @@ class S3Blobs:
         self.bucket = bucket
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
+        touch("s3", "put")
         self.s3.put_object(Bucket=self.bucket, Key=key, Body=data, ContentType=content_type, ServerSideEncryption="AES256")
 
     def get(self, key: str) -> tuple[bytes, str] | None:
+        touch("s3", "get")
         try:
             obj = self.s3.get_object(Bucket=self.bucket, Key=key)
         except self.s3.exceptions.NoSuchKey:

@@ -15,6 +15,8 @@ import urllib.request
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
+from .events import touch
+
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 ENSEMBLE_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
@@ -56,6 +58,12 @@ def cell_key(lat: float, lon: float) -> str:
 
 def _get_json(url: str, params: dict, timeout: float = 15.0) -> dict:
     query = urllib.parse.urlencode(params, safe=",")
+    host = urllib.parse.urlparse(url).netloc
+    if "open-meteo" in host:
+        touch("open-meteo", "ensemble" if "ensemble" in host else "ERA5 archive" if "archive" in host
+              else "geocoding" if "geocoding" in host else "forecast")
+    else:
+        touch("web", host)
     req = urllib.request.Request(f"{url}?{query}", headers={"User-Agent": "paala-pehredaar/0.1"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8"))

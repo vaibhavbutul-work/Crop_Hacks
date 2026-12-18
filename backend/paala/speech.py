@@ -10,6 +10,7 @@ import hashlib
 
 from . import messages
 from .blobs import get_blobs
+from .events import touch
 
 POLLY_LANG = {"hi": "hi-IN", "en": "en-IN"}
 
@@ -36,6 +37,7 @@ def speak(text: str, lang: str, client=None) -> bytes:
     cached = blobs.get(key)
     if cached:
         return cached[0]
+    touch("polly", "neural voice")
     res = (client or _polly()).synthesize_speech(Text=text, VoiceId=voice, Engine="neural", LanguageCode=POLLY_LANG[lang],
                                                  OutputFormat="mp3")
     audio = res["AudioStream"].read()

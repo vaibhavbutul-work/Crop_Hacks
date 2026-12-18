@@ -57,6 +57,9 @@ def classify_crop_sensitivity(crop_name: str) -> str | None:
     """Sort an unknown crop into a frost-sensitivity class. Returns None if no model is configured or it fails."""
     if not _enabled():
         return None
+    from .events import touch
+
+    touch("strands", provider())
     try:
         prompt = (
             f"Crop: {crop_name!r} (may be a local Indian name). How sensitive is it to frost during the Indian winter? "

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from .weather import NightWeather
+from .events import touch
 
 # On clear calm nights the crop/grass minimum is typically 2-5 C below the 2 m air minimum
 # (this is why IMD reports a separate "grass minimum" temperature).
@@ -54,6 +55,11 @@ def assess(night: NightWeather, critical_c: float, correction_c: float = 0.0, po
     pooling_c: extra cooling for a field lower than its surroundings (terrain.py). It is scaled by each hour's
     radiative cooling, so it only counts on clear, calm hours when cold air drains downhill.
     """
+    touch("frost", "leaf temperature + ensemble")
+    if pooling_c > 0:
+        touch("frost", "cold-air pooling")
+    if correction_c:
+        touch("frost", "village correction")
     offsets = [radiative_offset(c, w, t, d) for c, w, t, d in zip(night.cloud, night.wind, night.temp, night.dew)]
     pool = [pooling_c * o / MAX_RADIATIVE_OFFSET_C for o in offsets]
     leaf = [t - o - p - correction_c for t, o, p in zip(night.temp, offsets, pool)]
