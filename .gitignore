@@ -17,4 +17,3 @@ backend/.data/
 infra/.template-local.yaml
 infra/.aws-sam-local/
 infra/build.toml
-!.env.example

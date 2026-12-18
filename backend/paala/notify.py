@@ -5,8 +5,6 @@ Providers sit behind one small interface and are switched on by environment vari
   NOTIFY_CHANNELS=sms,whatsapp       which channels to send automatically (empty = none)
   SMS via Amazon SNS                 needs an active AWS account; for India also a DLT-registered
                                      sender ID and message template (TRAI rules)
-  WhatsApp via Meta's Cloud API      WHATSAPP_CLOUD_TOKEN and WHATSAPP_CLOUD_PHONE_ID (docs/WHATSAPP.md); works today,
-                                     without the AWS account
   WhatsApp via AWS End User Messaging Social
                                      WHATSAPP_PHONE_NUMBER_ID (origination id) and WHATSAPP_TEMPLATE
                                      (a Meta-approved template with one text parameter)
@@ -76,88 +74,13 @@ class WhatsAppSocial:
         return {"status": "sent", "provider": "whatsapp", "id": res.get("messageId")}
 
 
-class SendError(Exception):
-    """A provider refused one message; `hint` says in plain words how to fix it."""
-
-    def __init__(self, message: str, hint: str | None = None):
-        super().__init__(message)
-        self.hint = hint
-
-
-class WhatsAppCloud:
-    """Meta's WhatsApp Cloud API, called directly (no AWS needed).
-
-    WHATSAPP_CLOUD_TOKEN      access token from the Meta app (keep it in .env, never in git)
-    WHATSAPP_CLOUD_PHONE_ID   the sending phone number's id (Meta app > WhatsApp > API Setup)
-    WHATSAPP_CLOUD_TEMPLATE   optional: an approved template with one {{1}} body parameter, used when the farmer
-                              has not written to the number in the last 24 hours (WhatsApp's rule)
-    WHATSAPP_CLOUD_TEMPLATE_LANG  that template's language code (default en)
-    """
-
-    channel = "whatsapp"
-    API = "https://graph.facebook.com/v21.0"
-    HINTS = {
-        131047: "This farmer has not messaged the alert number in the last 24 hours. Ask them to send any WhatsApp "
-                "message (for example \"hi\") to the alert number, then press Send again.",
-        131030: "This number is not on the test number's allowed list. Add and verify it in the Meta app "
-                "(WhatsApp > API Setup > To), then press Send again.",
-        190: "The WhatsApp access token is wrong or has expired. Make a new one in the Meta app, put it in .env and restart "
-             "the server.",
-        131026: "This number cannot receive WhatsApp messages (not on WhatsApp?).",
-    }
-
-    def __init__(self):
-        self.token = os.environ["WHATSAPP_CLOUD_TOKEN"]
-        self.phone_id = os.environ["WHATSAPP_CLOUD_PHONE_ID"]
-        self.template = os.environ.get("WHATSAPP_CLOUD_TEMPLATE") or None
-        self.template_lang = os.environ.get("WHATSAPP_CLOUD_TEMPLATE_LANG", "en")
-
-    def _post(self, payload: dict) -> dict:
-        import urllib.error
-        import urllib.request
-
-        req = urllib.request.Request(
-            f"{self.API}/{self.phone_id}/messages", data=json.dumps(payload).encode("utf-8"), method="POST",
-            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json",
-                     "User-Agent": "paala-pehredaar/1.0"})
-        try:
-            with urllib.request.urlopen(req, timeout=20) as r:
-                return json.load(r)
-        except urllib.error.HTTPError as e:
-            try:
-                err = json.load(e).get("error", {})
-            except Exception:  # noqa: BLE001
-                err = {}
-            code = err.get("code")
-            raise SendError(f"WhatsApp error {code}: {err.get('message', e.reason)}"[:200], self.HINTS.get(code)) from e
-
-    def send(self, phone: str, text: str, lang: str) -> dict:
-        to = phone.lstrip("+")
-        try:
-            res = self._post({"messaging_product": "whatsapp", "to": to, "type": "text",
-                              "text": {"body": text[:4096], "preview_url": False}})
-        except SendError as e:
-            if not (self.template and str(e).startswith("WhatsApp error 131047")):
-                raise
-            # Outside the 24-hour window: only an approved template may start the conversation.
-            body = " ".join(text.split())[:1000]  # template parameters may not contain new lines
-            res = self._post({"messaging_product": "whatsapp", "to": to, "type": "template", "template": {
-                "name": self.template, "language": {"code": self.template_lang},
-                "components": [{"type": "body", "parameters": [{"type": "text", "text": body}]}]}})
-        msg_id = (res.get("messages") or [{}])[0].get("id")
-        return {"status": "sent", "provider": "whatsapp-cloud", "id": msg_id}
-
-
 def providers() -> list[Provider]:
-    """AWS first (SNS SMS, End User Messaging Social WhatsApp); Meta's Cloud API when its keys are in the environment."""
     wanted = {c.strip() for c in os.environ.get("NOTIFY_CHANNELS", "").split(",") if c.strip()}
     out: list[Provider] = []
     if "sms" in wanted:
         out.append(SnsSms())
     if "whatsapp" in wanted and os.environ.get("WHATSAPP_PHONE_NUMBER_ID"):
         out.append(WhatsAppSocial())
-    elif os.environ.get("WHATSAPP_CLOUD_TOKEN") and os.environ.get("WHATSAPP_CLOUD_PHONE_ID"):
-        out.append(WhatsAppCloud())  # keys present = switched on
     return out
 
 
@@ -203,11 +126,9 @@ def notify_group(code: str, night_of: date | None = None, correction_c: float | 
                     result = p.send(f["phone"], text, f["lang"])
                 except Exception as e:  # noqa: BLE001 - one failed farmer must not stop the rest
                     result = {"status": "failed", "error": str(e)[:200]}
-                    if getattr(e, "hint", None):
-                        result["hint"] = e.hint
                 store.put({"pk": f"GROUP#{gcode}", "sk": key, "kind": "message", "channel": p.channel,
                            "farmer_id": f["id"], "night_of": check["night_of"], "at": village.now_ist().isoformat(timespec="seconds"),
-                           **{k: v for k, v in result.items() if k in ("status", "provider", "id", "error", "hint")}})
+                           **{k: v for k, v in result.items() if k in ("status", "provider", "id", "error")}})
                 entry["deliveries"].append({"channel": p.channel, **{k: v for k, v in result.items() if k != "id"}})
         if not active or not f.get("phone"):
             # Outbox: what would be sent, so nothing is silently lost.

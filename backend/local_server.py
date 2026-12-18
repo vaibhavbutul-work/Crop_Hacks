@@ -5,11 +5,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, urlparse
 
-from paala import envfile
-
-_loaded = envfile.load()  # .env at the repository root (keys stay out of git)
-
-from paala.api import lambda_handler  # noqa: E402
+from paala.api import lambda_handler
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8787
 
@@ -50,6 +46,4 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print(f"Paala Pehredaar API on http://localhost:{PORT}")
-    if _loaded:
-        print("Settings from .env: " + ", ".join(_loaded))
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

@@ -84,8 +84,6 @@ electricity slot) → messages (13 languages) → picture card (SVG). Locally th
 (`.localdata/`, kept outside `backend/` so it is never uploaded to Lambda); on AWS `TABLE_NAME` and `BUCKET_NAME`
 switch it to DynamoDB and S3.
 
-**Direct WhatsApp today.** With a WhatsApp Cloud API key in `.env` ([`docs/WHATSAPP.md`](docs/WHATSAPP.md)), the volunteer's **Send** button messages each farmer directly from the website, no AWS account needed. It sits beside the AWS senders in [`notify.py`](backend/paala/notify.py).
-
 **Messaging today vs. after AWS is switched on.** Until `NOTIFY_CHANNELS` is set, nothing is sent automatically: each
 message is saved to an outbox and the volunteer gets an "Open WhatsApp" button per farmer (and SMS on phones) that opens
 with the message already typed. With `NOTIFY_CHANNELS=sms` (Amazon SNS; Indian SMS also needs a DLT-registered sender
@@ -106,13 +104,13 @@ Step by step: [`docs/LOCAL_AWS.md`](docs/LOCAL_AWS.md). Once the account is acti
 
 ## Documents
 - [Submission writeup](docs/SUBMISSION.md) · [Demo video script](docs/VIDEO_SCRIPT.md) · [Cost per 1,000 farmers](docs/COST.md) (≈ ₹7 per farmer per winter)
-- [Backtest](docs/backtest.md) · [Try it on a phone](docs/PHONE.md) · [Deploy to AWS](docs/DEPLOY.md) · [AWS stack on the laptop](docs/LOCAL_AWS.md) · [Direct WhatsApp alerts](docs/WHATSAPP.md)
+- [Backtest](docs/backtest.md) · [Try it on a phone](docs/PHONE.md) · [Deploy to AWS](docs/DEPLOY.md) · [AWS stack on the laptop](docs/LOCAL_AWS.md)
 
 ## Run locally
 ```bash
 # backend (Python 3.12, standard library only)
 cd backend
-python -m pytest -q          # 110 tests
+python -m pytest -q          # 104 tests
 python local_server.py       # http://localhost:8787
 
 # app
