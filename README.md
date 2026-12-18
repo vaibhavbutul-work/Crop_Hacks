@@ -16,12 +16,13 @@ languages, and they ignore the farmer's crop, its growth stage, and the hours th
 |---|---|
 | 🎯 **A decision, not a warning** | Frost *probability* from 30–50 ensemble forecast runs × crop-stage sensitivity × cost of protecting → "protect" or "sleep well". |
 | 🔌 **Fits the farmer's electricity slot** | Irrigation advice is scheduled inside the hours their pump actually has power (rotating farm-power shifts are often at night). |
-| ⏰ **Wake-up at the critical hour** | On red nights a "Jaago" alert comes about 15 minutes before smoke is needed. |
+| ⏰ **Wake-up at the critical hour** | On red nights one tap sets a "Jaago" alarm about 15 minutes before smoke is needed: a scheduled phone alarm on a high-priority channel (rings with the app closed), or a browser alarm while the page is open. |
+| ⛰️ **Knows low-lying fields** | Fields lower than the land around them (checked against 8 points ~3 km away) get up to 2 °C extra cooling on clear, still nights, when cold air drains downhill and pools. |
 | 👥 **Learns from villagers** | Farmers' one-tap morning reply ("frost came / didn't") builds a per-village correction. Coarse weather models run warm on clear calm nights, and this fixes it. |
 | 🗣️ **13 languages, built for farmers who can't read** | Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam, Punjabi, Assamese, English. Big icons, colors, and a 🔊 Listen button using the phone's own voices. |
 | 🇮🇳 **All of India, any crop** | GPS or village search. The app detects the state and elevation and shows the crops actually grown there first (e.g. mustard in Rajasthan, tea in the Nilgiris, apple in Shimla), with all 41 crops one tap away and an AI fallback for any other crop. |
 | 🖼️ **Picture card** | Tonight's advice as one image: a traffic light, a drawing for each job (water, smoke, cover, wake up) and a clock face for its time. Understood without reading; share it on WhatsApp or print it. |
-| 🤝 **Paala Mitra (village volunteer)** | One person with a smartphone registers 10–20 farmers who have none, checks tonight for all of them in one go (one weather fetch per village), and reads out or shows each farmer's card in that farmer's own language. Each farmer's crop, sowing day and mobile number can be edited later, and one button sends every at-risk farmer their own message by SMS / WhatsApp. |
+| 🤝 **Paala Mitra (village volunteer)** | One person with a smartphone registers 10–20 farmers who have none, checks tonight for all of them in one go (one weather fetch per village), and reads out or shows each farmer's card in that farmer's own language. A counter shows the estimated crop value protected this winter. Each farmer's crop, sowing day and mobile number can be edited later, and one button sends every at-risk farmer their own message by SMS / WhatsApp. |
 | 🔥 **Saanjha Dhuaan (shared smoke night)** | Smoke from one field drifts away; smoke from the whole village at the same hour stays. One person sets the start time (suggested: 90 min before the coldest hour), the others confirm, and everyone sees who is in and who hasn't confirmed yet. |
 | 📄 **Nuksaan ka Saboot (damage record)** | A dated record of frost damage with that night's measured weather (ERA5) attached, in the farmer's language with English alongside, to show the Patwari during the crop-loss survey (*girdawari*). The farmer adds their own photos of the damage (camera or gallery), stamped with the time and place they were taken. |
 
@@ -91,11 +92,15 @@ once per farmer per night.
 
 Not built yet: Cognito sign-in, Amazon Transcribe voice answers, voice clips for languages Polly does not cover.
 
+## Documents
+- [Submission writeup](docs/SUBMISSION.md) · [Demo video script](docs/VIDEO_SCRIPT.md) · [Cost per 1,000 farmers](docs/COST.md) (≈ ₹7 per farmer per winter)
+- [Backtest](docs/backtest.md) · [Try it on a phone](docs/PHONE.md) · [Deploy to AWS](docs/DEPLOY.md)
+
 ## Run locally
 ```bash
 # backend (Python 3.12, standard library only)
 cd backend
-python -m pytest -q          # 96 tests
+python -m pytest -q          # 102 tests
 python local_server.py       # http://localhost:8787
 
 # app

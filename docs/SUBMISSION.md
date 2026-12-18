@@ -1,0 +1,89 @@
+# Paala Pehredaar: submission writeup
+
+**Winter Hacks 2026 (WeMakeDevs × AWS Builder Center).** Theme: *make winter easier for someone.*
+Repository: https://github.com/vaibhavbutul-work/Crop_Hacks
+
+## The problem
+
+A few frost (*paala*) nights each winter can wipe out a farmer's mustard, potato, chickpea or vegetables. In
+January 2023 alone, ground frost cut potato yields by 30–80 % in parts of Punjab and damaged mustard across
+Rajasthan. Protection is cheap (a light evening irrigation, smoke along the field edge, covering nurseries), but it
+only works **on the right night, at the right hour**.
+
+Today's warnings are district-level, text-only and in one or two languages. They ignore the farmer's crop, its
+growth stage, the field's position, and the hours the farmer actually has electricity for the pump. Many of the
+farmers most at risk cannot read them, and many do not own a smartphone.
+
+## What we built
+
+**One clear decision every evening, in the farmer's own language, as voice and pictures:** protect tonight or not,
+how, and exactly when.
+
+- **Frost engine:** estimates **leaf** temperature (it is 2–4 °C colder than the 2 m air on clear, still nights)
+  from 51-member ensemble forecasts. Frost *probability* × crop-stage sensitivity × cost of protecting gives
+  "protect" or "sleep well".
+- **Fits the farmer's electricity slot:** irrigation is scheduled inside the hours their pump has power.
+- **Jaago alarm:** on red nights, an alarm about 15 minutes before smoke is needed.
+- **Low-lying fields:** fields lower than the land around them get extra cooling on clear, still nights
+  (cold-air pooling, from elevation data).
+- **The village learns:** every morning farmers answer "did frost fall?". The server fits how much colder or
+  warmer each ~11 km area runs than the forecast and applies it to every later forecast.
+- **13 languages** (Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam, Punjabi,
+  Assamese, English), big tiles, a Listen button, and a **picture card** (traffic light, drawings, clock faces)
+  that needs no reading.
+- **All of India, any crop:** GPS or village search; the crops actually sown in that district come first, from
+  official Government of India data (DES, 737 districts).
+- **Paala Mitra (village volunteer):** one person with a smartphone looks after 10–20 farmers who have none. One
+  check covers everyone; each farmer gets their own message in their own language, by WhatsApp or SMS. Farmers
+  can be edited later. A counter shows the estimated crop value protected this winter.
+- **Saanjha Dhuaan (shared smoke night):** smoke from one field drifts away; smoke from the whole village at
+  the same hour stays. One person sets the time, everyone sees who has joined.
+- **Nuksaan ka Saboot (damage record):** a dated record of frost damage with that night's measured weather
+  (ERA5) and the farmer's own photos (time and place stamped), in their language with English alongside, to
+  show the Patwari during the crop-loss survey.
+
+## Does it work?
+
+[`docs/backtest.md`](backtest.md): on 8 frost nights reported in Rajasthan, Haryana and Punjab, the raw model
+catches 3 (it runs warm in cold pockets, like the reanalysis it uses). With a correction learned from the other
+nights it catches 7, with no false alarms on 10 frost-free control nights. The sample is small and the corrected
+figure is an upper bound; we say so in the report.
+
+## How AWS fits
+
+Everything is defined as code in [`infra/template.yaml`](../infra/template.yaml) (AWS SAM) and deploys with
+`sam build; sam deploy` ([`docs/DEPLOY.md`](DEPLOY.md)).
+
+| Need | AWS service |
+|---|---|
+| The app's API | **API Gateway (HTTP API) + Lambda** (Python 3.12, arm64) |
+| Village groups, farmers, smoke nights, damage records, morning answers, message log | **DynamoDB** (single table, on-demand, point-in-time recovery) |
+| Damage photos, cached voice clips | **S3** (private, encrypted, served only through the API) |
+| 6 PM nightly check of every village | **EventBridge Scheduler → Step Functions** (Map state, one Lambda per village group in parallel) |
+| SMS / WhatsApp alerts | **Amazon SNS**, **AWS End User Messaging Social** |
+| Natural Hindi and Indian-English voice | **Amazon Polly** (neural), cached in S3 |
+| Crops not in our table | **Amazon Bedrock** via Strands Agents (labelled "estimated") |
+| Website | **Amplify Hosting** ([`amplify.yml`](../amplify.yml)) |
+
+The same code runs locally (a JSON file instead of DynamoDB, a folder instead of S3) so the whole app could be
+built and tested before the AWS account was active. Cost: about ₹7 per farmer per winter ([`docs/COST.md`](COST.md)).
+
+## AI tools used
+
+- **Claude Code (Anthropic)** as a coding assistant throughout the hackathon: writing and testing the backend and
+  app, the SAM template, data tools, research for data sources, and these documents.
+- **In the product:** Amazon Bedrock (through Strands Agents) classifies crops that are not in the table;
+  Amazon Polly speaks the advice.
+
+## Data and credits
+
+Open-Meteo (forecast, ensemble, ERA5 archive, elevation; CC BY 4.0) · DES crop statistics via India Data Portal
+(ODC-By) · Crop photos from Wikimedia Commons ([credits](../app/assets/crops/CREDITS.md)) · Wheat freeze
+thresholds from K-State Research and Extension C646 · Frost reports linked in the backtest.
+
+## Honest limits
+
+- Translations other than English and Hindi are drafts that need native-speaker review.
+- Crop critical temperatures beyond wheat and barley are literature estimates, still to be checked with ICAR / KVK.
+- The backtest is small. Automatic SMS needs TRAI DLT registration; WhatsApp needs a Meta-approved template.
+- Not built yet: Cognito sign-in, voice answers (Transcribe), voice for languages Polly does not cover.
