@@ -181,7 +181,7 @@ export type NotifyResult = {
   messages: {
     farmer_id: string; name: string; risk: Advisory["risk"]; lang: string; text: string; phone: string | null;
     links?: { whatsapp: string; sms: string };
-    deliveries: { channel: string; status: string; error?: string }[];
+    deliveries: { channel: string; status: string; error?: string; hint?: string }[];
   }[];
 };
 export const notifyGroup = (code: string, b: { date?: string; correction_c?: number; only_at_risk?: boolean } = {}) =>

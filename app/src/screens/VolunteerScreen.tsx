@@ -448,7 +448,7 @@ export function levelLabel(ui: Record<string, string>, risk: string) {
 }
 
 const STATUS_TEXT: Record<string, string> = {
-  sent: "Sent automatically", already_sent: "Already sent tonight", failed: "Sending failed",
+  sent: "Sent ✓", already_sent: "Already sent tonight", failed: "Sending failed",
 };
 
 const onComputer = () =>
@@ -457,6 +457,9 @@ const onComputer = () =>
 function SendResults({ lang, sent }: { lang: Lang; sent: NotifyResult }) {
   const ui = lang.ui;
   const auto = sent.automatic.length > 0;
+  const reached = (m: NotifyResult["messages"][number]) => m.deliveries.some((d) => d.status === "sent" || d.status === "already_sent");
+  const ok = sent.messages.filter(reached).length;
+  const failed = sent.messages.filter((m) => !reached(m) && m.deliveries.some((d) => d.status === "failed")).length;
   const computer = onComputer();
   const [copied, setCopied] = useState<string | null>(null);
   const copy = async (id: string, text: string) => {
@@ -469,11 +472,11 @@ function SendResults({ lang, sent }: { lang: Lang; sent: NotifyResult }) {
   };
   return (
     <View style={{ gap: 10 }}>
-      <View style={[s.sendNote, { backgroundColor: auto ? colors.safeSoft : colors.cautionSoft }]}>
-        <Icon name={auto ? "check-circle-outline" : "information-outline"} size={20} color={auto ? colors.safe : colors.caution} />
+      <View style={[s.sendNote, { backgroundColor: auto && !failed ? colors.safeSoft : colors.cautionSoft }]}>
+        <Icon name={auto && !failed ? "check-circle-outline" : "information-outline"} size={20} color={auto && !failed ? colors.safe : colors.caution} />
         <Text style={s.sendNoteText}>
           {auto
-            ? `Sent automatically by ${sent.automatic.join(" and ").toUpperCase()} to every farmer with a number.`
+            ? `${sent.automatic.join(" and ").toUpperCase()}: reached ${ok} farmer${ok === 1 ? "" : "s"} directly from here${failed ? `; ${failed} not reached (reason below each name, or use "Open WhatsApp")` : ""}.`
             : `Not sent yet. Messages are not sent by themselves until automatic sending is switched on (Amazon SNS / WhatsApp on AWS). For now: tap "Open WhatsApp" next to each farmer. WhatsApp${computer ? " Web" : ""} opens with that farmer's message already typed; press Send there.${computer ? " SMS works only from a phone: open this page on your phone to use it." : ""}`}
         </Text>
       </View>
@@ -488,6 +491,9 @@ function SendResults({ lang, sent }: { lang: Lang; sent: NotifyResult }) {
                 {m.phone ?? `No ${ui.phone.toLowerCase()}`}
                 {m.deliveries.map((d) => ` · ${d.channel.toUpperCase()}: ${STATUS_TEXT[d.status] ?? d.status}`).join("")}
               </Text>
+              {m.deliveries.filter((d) => d.status === "failed").map((d, i) => (
+                <Text key={i} style={s.sendFail}>{d.hint ?? d.error}</Text>
+              ))}
             </View>
             {m.links && (
               <View style={s.chanRow}>
@@ -601,4 +607,5 @@ const s = StyleSheet.create({
   chanGhost: { backgroundColor: "transparent", borderWidth: 1, borderColor: colors.primary },
   phoneHint: { fontSize: 12, color: colors.muted },
   leaveText: { color: colors.muted, textDecorationLine: "underline", fontSize: 14 },
+  sendFail: { fontSize: 13, color: colors.danger, marginTop: 2 },
 });
