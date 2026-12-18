@@ -99,8 +99,8 @@ def generic_stage(sensitivity: str, label: str = "unknown") -> Stage:
 def classify_unknown(crop_name: str) -> str:
     """Sort a crop we don't have into very_sensitive / moderate / tolerant.
 
-    Uses Amazon Bedrock when it is configured (env BEDROCK_MODEL_ID); otherwise falls
-    back to 'moderate' so the farmer still gets a useful, clearly-labelled estimate.
+    Uses the Strands agent (Amazon Bedrock, or a local Ollama model) when one is configured; otherwise
+    falls back to 'moderate' so the farmer still gets a useful, clearly-labelled estimate.
     """
     from . import agent  # local import: Bedrock is optional for local development
 

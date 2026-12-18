@@ -163,12 +163,20 @@ def nightly(event=None, context=None) -> dict:  # noqa: ARG001
 # ---------------------------------------------------------------- Step Functions steps (infra/template.yaml)
 
 def list_groups(event=None, context=None) -> dict:  # noqa: ARG001
-    """Step 1 of the nightly state machine: every registered village group."""
-    return {"groups": [{"code": g["code"]} for g in get_store().query("GROUPS", "GROUP#")]}
+    """Step 1 of the nightly state machine: every registered village group.
+
+    The 6 PM schedule starts the run with {}. A demo run can pass {"night_of": "2023-01-15", "correction_c": 1.5}
+    to replay a past cold wave through the same pipeline.
+    """
+    event = event or {}
+    extra = {k: event[k] for k in ("night_of", "correction_c") if event.get(k) is not None}
+    return {"groups": [{"code": g["code"], **extra} for g in get_store().query("GROUPS", "GROUP#")]}
 
 
 def notify_one(event, context=None) -> dict:  # noqa: ARG001
     """Step 2 (run in parallel by a Map state): check one group and message its at-risk farmers."""
-    r = notify_group(event["code"])
+    night = date.fromisoformat(event["night_of"]) if event.get("night_of") else None
+    corr = float(event["correction_c"]) if event.get("correction_c") is not None else None
+    r = notify_group(event["code"], night, corr)
     return {"group": event["code"], "night_of": r["night_of"], "messages": len(r["messages"]),
             "sent": sum(1 for m in r["messages"] for d in m["deliveries"] if d.get("status") == "sent")}

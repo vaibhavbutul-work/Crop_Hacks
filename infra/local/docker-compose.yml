@@ -1,0 +1,33 @@
+# AWS on the laptop, no AWS account needed (see docs/LOCAL_AWS.md).
+#   DynamoDB Local and Step Functions Local: official emulators published by AWS.
+#   moto: open-source emulator for S3 (damage photos) and SNS (SMS alerts).
+#   Ollama (optional profile "ai"): open model for the Strands agent.
+# The Lambda functions themselves run in AWS's Lambda containers through `sam local start-lambda`.
+name: paala-local-aws
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    command: -jar DynamoDBLocal.jar -sharedDb -dbPath /data
+    volumes: [dynamodb-data:/data]
+    user: root
+    ports: ["8000:8000"]
+  moto:
+    image: motoserver/moto:latest
+    ports: ["5000:5000"]
+  stepfunctions:
+    image: amazon/aws-stepfunctions-local:latest
+    ports: ["8084:8083"]
+    environment:
+      AWS_DEFAULT_REGION: ap-south-1
+      AWS_ACCOUNT_ID: "123456789012"
+      LAMBDA_ENDPOINT: http://host.docker.internal:3001
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  # Optional (docker compose --profile ai): a local open model for the Strands agent instead of Bedrock.
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [ai]
+    volumes: [ollama-models:/root/.ollama]
+    ports: ["11434:11434"]
+volumes:
+  dynamodb-data:
+  ollama-models:

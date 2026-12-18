@@ -62,11 +62,20 @@ Everything is defined as code in [`infra/template.yaml`](../infra/template.yaml)
 | 6 PM nightly check of every village | **EventBridge Scheduler → Step Functions** (Map state, one Lambda per village group in parallel) |
 | SMS / WhatsApp alerts | **Amazon SNS**, **AWS End User Messaging Social** |
 | Natural Hindi and Indian-English voice | **Amazon Polly** (neural), cached in S3 |
-| Crops not in our table | **Amazon Bedrock** via Strands Agents (labelled "estimated") |
+| Crops not in our table | **Strands Agents** on Amazon Bedrock (or a local open model), labelled "estimated" |
 | Website | **Amplify Hosting** ([`amplify.yml`](../amplify.yml)) |
 
-The same code runs locally (a JSON file instead of DynamoDB, a folder instead of S3) so the whole app could be
-built and tested before the AWS account was active. Cost: about ₹7 per farmer per winter ([`docs/COST.md`](COST.md)).
+**Runs on AWS open-source tools with no AWS account** ([`docs/LOCAL_AWS.md`](LOCAL_AWS.md)). Our AWS account
+was still waiting for activation during the hackathon, so the same template runs on the laptop:
+
+- AWS SAM CLI serves the real Lambda functions;
+- Step Functions Local executes the nightly state machine from `template.yaml`;
+- DynamoDB Local stores the data;
+- moto stands in for S3 and SNS;
+- Strands Agents runs on a local open model (Ollama) instead of Bedrock.
+
+`python tools/local_aws.py nightly 2023-01-15` replays a real cold wave through the pipeline. It sends Hindi and
+Punjabi SMS to at-risk farmers through SNS and records them in DynamoDB. `sam deploy` puts the same stack on AWS. Cost: about ₹7 per farmer per winter ([`docs/COST.md`](COST.md)).
 
 ## AI tools used
 

@@ -12,3 +12,8 @@ node_modules/
 # local data store (village groups, smoke nights, damage records)
 backend/.data/
 .localdata/
+
+# local AWS (tools/local_aws.py)
+infra/.template-local.yaml
+infra/.aws-sam-local/
+infra/build.toml

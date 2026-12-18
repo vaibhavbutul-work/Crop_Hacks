@@ -92,15 +92,25 @@ once per farmer per night.
 
 Not built yet: Cognito sign-in, Amazon Transcribe voice answers, voice clips for languages Polly does not cover.
 
+## Runs on AWS open-source tools today, on AWS unchanged tomorrow
+While the AWS account is being activated, the whole serverless stack runs on the laptop with **no AWS account**, from
+the same `infra/template.yaml`: **AWS SAM CLI** runs the Lambda functions, the nightly run executes on **Step Functions
+Local**, data goes into **DynamoDB Local**, photos into S3 and SMS into SNS (moto), and unknown crops go to a
+**Strands Agents** agent on a local open model. One script starts it all:
+```powershell
+python tools/local_aws.py up; python tools/local_aws.py lambda   # then: api, nightly 2023-01-15, show
+```
+Step by step: [`docs/LOCAL_AWS.md`](docs/LOCAL_AWS.md). Once the account is active, `sam deploy` puts the same thing on AWS.
+
 ## Documents
 - [Submission writeup](docs/SUBMISSION.md) · [Demo video script](docs/VIDEO_SCRIPT.md) · [Cost per 1,000 farmers](docs/COST.md) (≈ ₹7 per farmer per winter)
-- [Backtest](docs/backtest.md) · [Try it on a phone](docs/PHONE.md) · [Deploy to AWS](docs/DEPLOY.md)
+- [Backtest](docs/backtest.md) · [Try it on a phone](docs/PHONE.md) · [Deploy to AWS](docs/DEPLOY.md) · [AWS stack on the laptop](docs/LOCAL_AWS.md)
 
 ## Run locally
 ```bash
 # backend (Python 3.12, standard library only)
 cd backend
-python -m pytest -q          # 102 tests
+python -m pytest -q          # 104 tests
 python local_server.py       # http://localhost:8787
 
 # app

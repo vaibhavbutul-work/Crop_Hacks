@@ -147,7 +147,7 @@ Resources:
           ListGroups:
             Type: Task
             Resource: arn:aws:states:::lambda:invoke
-            Parameters: { FunctionName: "${ListGroupsFn}" }
+            Parameters: { FunctionName: "${ListGroupsFn}", "Payload.$": "$" }
             OutputPath: $.Payload
             Next: EachGroup
           EachGroup:

@@ -1,7 +1,7 @@
 # Demo video script (under 3 minutes)
 
 Record the website at 1280×720 (or a phone in Expo Go). Use the **15 Jan 2023 replay** so the demo always shows a
-real red night. Speak slowly; on-screen text is in brackets. Judges must *see* AWS (rule): keep 2:05–2:35.
+real red night. Speak slowly; on-screen text is in brackets. Judges must *see* AWS (rule): keep 2:05–2:35. Start the local AWS stack first ([LOCAL_AWS.md](LOCAL_AWS.md)): `up`, `lambda`, `api`.
 
 | Time | Screen | Say |
 |---|---|---|
@@ -13,7 +13,7 @@ real red night. Speak slowly; on-screen text is in brackets. Judges must *see* A
 | 1:20–1:30 | Tap "Hear the wake-up alarm now" → red Jaago screen → Stop | "On a red night, Jaago wakes the farmer at exactly the right minute." |
 | 1:30–1:40 | Picture card | "The same advice as one picture: traffic light, drawings, clocks. Share it on WhatsApp." |
 | 1:40–2:05 | Village volunteer: group of 3 → Replay → coloured rows in Punjabi, Hindi, Marathi → Send to farmers at risk → Open WhatsApp | "Most at-risk farmers have no smartphone. One volunteer looks after twenty. One tap checks everyone, each in their own language, and sends each farmer their message." |
-| 2:05–2:35 | Architecture diagram (README) → `infra/template.yaml` → terminal `sam validate --lint` and `sam build` (or the AWS console if the account is active: Step Functions run, DynamoDB items) | "On AWS: API Gateway and Lambda serve the app. DynamoDB stores villages and answers, S3 the damage photos. Every evening at 6, EventBridge starts a Step Functions run that checks every village in parallel and sends SMS through SNS. Polly speaks Hindi. One command deploys it all." |
+| 2:05–2:35 | Split terminal: `docker ps` (DynamoDB Local, Step Functions Local, moto) → `python tools/local_aws.py nightly 2023-01-15` (ListGroups → Map → NotifyGroup ×2, SUCCEEDED) → `show` (DynamoDB items, photo in S3, Hindi and Punjabi SMS in SNS) → `infra/template.yaml` | "On AWS: Lambda, DynamoDB, S3, Step Functions, SNS, Polly, all in one SAM template. Our account is still being activated, so here it runs on AWS's open-source tools with no account. SAM CLI runs our Lambda functions, and Step Functions Local runs the 6 PM job: it checks every village in parallel and texts each at-risk farmer in their own language. Same template, `sam deploy` when the account is live." |
 | 2:35–2:50 | Damage record with photo → backtest table | "After a frost, a dated damage record with that night's measured weather and the farmer's photos, for the crop-loss survey. And every morning's yes or no teaches the village its own correction: on real frost nights, that took us from 3 out of 8 caught to 7 out of 8." |
 | 2:50–2:58 | Logo + "₹7 per farmer per winter" | "About seven rupees per farmer per winter. Paala Pehredaar: the frost guard for every Indian farmer." |
 
