@@ -83,6 +83,10 @@ This starts Ollama, downloads a small open model (Qwen2.5 1.5B, about 1 GB, Apac
 agent to sort a few crops into frost-sensitivity classes. After a restart, `api` uses it for crops that are not in
 the table, labelled "estimated". On AWS the same agent uses Bedrock (template parameter `BedrockModelId`).
 
+Tested: kalonji → moderate, oats → tolerant, isabgol (through the API) → very_sensitive. A 1.5B model is rough:
+it called papaya "moderate" although papaya is very frost-sensitive. A larger model (Bedrock, or a bigger Ollama
+model) is the better choice. The answer only picks one of three generic classes, and the advice says it is an estimate.
+
 ## Stop
 
 ```powershell
