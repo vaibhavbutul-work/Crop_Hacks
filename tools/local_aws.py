@@ -6,7 +6,7 @@
   python tools/local_aws.py nightly   start the 6 PM Step Functions run now and print what each step did
   python tools/local_aws.py nightly 2023-01-15   the same run on the 15 Jan 2023 cold wave (sends SMS)
   python tools/local_aws.py show      what is in DynamoDB, S3 and SNS now
-  python tools/local_aws.py ai        start Ollama with a small open model for the Strands agent (optional)
+  python tools/local_aws.py ai [crop ...]  start Ollama with a small open model and ask the Strands agent (optional)
   python tools/local_aws.py down      stop the emulators (data in DynamoDB Local is kept)
 
 Same code and the same infra/template.yaml as the real deployment: only the endpoints differ.
@@ -243,7 +243,7 @@ def show() -> None:
         print(f"   to {to[:3]}*****{to[-4:]}: {m.get('message', '')[:70]}...")
 
 
-def ai() -> None:
+def ai(*crops: str) -> None:
     subprocess.run(["docker", "compose", "-f", str(COMPOSE), "--profile", "ai", "up", "-d", "ollama"], check=True)
     wait_for(PORTS["ollama"])
     subprocess.run(["docker", "compose", "-f", str(COMPOSE), "exec", "ollama", "ollama", "pull", AI_MODEL], check=True)
@@ -251,7 +251,7 @@ def ai() -> None:
     sys.path.insert(0, str(ROOT / "backend"))
     from paala import agent
 
-    for crop in ("kalonji (nigella)", "papaya", "oats"):
+    for crop in crops or ("kalonji (nigella)", "papaya", "oats"):
         print(f"Strands agent ({AI_MODEL}): {crop} -> {agent.classify_crop_sensitivity(crop)}")
     print("Restart `api` so it uses the agent for crops that are not in the table.")
 
