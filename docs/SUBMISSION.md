@@ -8,34 +8,31 @@ for Winter Hacks, and why.
 
 ## Why frost
 
-When I read the theme, I wanted to pick someone for whom winter is actually dangerous. For a lot of farmers in
-north India, it is. In January 2023 one cold wave brought ground frost (paala) to Punjab, and in some areas the
+I wanted someone for whom winter is actually dangerous. For a lot of farmers in north India, it is. In January 2023 one cold wave brought ground frost (paala) to Punjab, and in some areas the
 potato crop lost 30 to 80 percent of its yield. Mustard in Rajasthan got hit the same month.
 
 What got me is that saving the crop is cheap. You give the field a light watering in the evening, or you make
-smoke along the edge before sunrise. But it only works if you do it on the right night and at the right time. Do
-it on the wrong night and you waste water and a night's sleep. Miss the right night and the crop is gone.
+smoke along the edge before sunrise. But it only works if you do it on the right night and at the right time.
 
-The warnings that exist today are for a whole district, in text, in one or two languages. They don't know which
-crop you have, how old it is, or when your pump even gets electricity. And many of the farmers most at risk can't
-read them, or don't have a smartphone at all.
+Today's warnings are for a whole district, in text, in one or two languages. They don't know your crop or when
+your pump gets electricity. And many farmers at risk can't read them or don't have a smartphone.
 
 ## What a farmer needs at 6 PM
 
 So I kept the app to one question: do I need to protect my crop tonight, and if yes, how and when?
 
-The farmer picks their village, and the app shows the crops actually grown in that district, from Government of
-India data. They pick their crop, the sowing date, and the hours their pump has power. Every evening the app gives
+The farmer picks their village (the app shows the crops grown in that district, from Government of India data),
+their crop, the sowing date, and the hours their pump has power. Every evening the app gives
 one answer, as a risk out of 10 and a plain instruction like "water between 10 and 11:30 at night, make smoke at
 5:30". There is a Listen button, a wake-up alarm before the smoke time, and a picture card with a traffic light
 and clock faces for someone who can't read. It works in 13 Indian languages.
 
 Behind that answer, the app estimates the temperature of the leaf, not the air. On a clear, still night the leaf
 can be 2 to 4 degrees colder than the air thermometer, and that's what decides if the crop freezes. It uses a
-forecast that is run 51 times with small changes, so I get a real chance of frost instead of one number. Then it
-weighs that against how sensitive the crop is at its age.
+forecast that is run 51 times, so I get a real chance of frost, and weighs that against how sensitive the crop is
+at its age.
 
-Some parts are for the village, not just one farmer:
+Some parts are for the whole village:
 
 - A village volunteer with a smartphone can look after farmers who don't have one. One tap checks all of them,
   and each farmer gets an SMS in their own language, or the volunteer can send it on WhatsApp.
@@ -60,15 +57,14 @@ To be honest, that's only 18 nights, so take 7 of 8 as the best case and not a p
 
 ## Where AWS fits
 
-My AWS account activation got stuck during the hackathon, so I couldn't deploy. Instead, I ran the same setup on
-my laptop with AWS's own free tools: SAM CLI, Step Functions Local and DynamoDB Local, plus moto for S3 and SNS.
-The whole thing is written as one SAM template ([infra/template.yaml](../infra/template.yaml)), and the same
+My AWS account activation got stuck during the hackathon, so I ran the same setup on my laptop with AWS's own
+free tools: SAM CLI, Step Functions Local, DynamoDB Local, and moto for S3 and SNS. Everything is in one SAM template ([infra/template.yaml](../infra/template.yaml)), and the same
 template goes to AWS with `sam deploy` once the account is ready. The video shows all of this running.
 
 What each service does here:
 
 - SAM: one file that describes every AWS part, so the whole backend is set up with one command.
-- Lambda: runs my Python code, only when someone asks for advice or the nightly job runs.
+- Lambda: runs my Python code only when it's needed.
 - API Gateway: the web address the app talks to; it passes each request to Lambda.
 - DynamoDB: stores villages, farmers, smoke nights, damage records and the message log.
 - S3: stores the damage photos, kept private.
@@ -78,27 +74,26 @@ What each service does here:
 - Strands Agents: an AI agent for crops that aren't in my table. It makes a careful guess and the app marks it as
   "estimated". On AWS it would use Bedrock; on my laptop it uses a small open model through Ollama.
 
-If you want to try it, `python tools/local_aws.py nightly 2023-01-15` replays that real cold night through the
-whole pipeline and sends the SMS through SNS. The steps are in [docs/LOCAL_AWS.md](LOCAL_AWS.md). By my estimate it
-would cost about ₹7 per farmer for the whole winter ([docs/COST.md](COST.md)).
+To try it: `python tools/local_aws.py nightly 2023-01-15` replays that cold night through the whole pipeline
+([docs/LOCAL_AWS.md](LOCAL_AWS.md)). On AWS it would cost about ₹7 per farmer for the whole winter
+([docs/COST.md](COST.md)).
 
 ## Also built (in the repo, not shown in the video)
 
 These are in the code, but the video doesn't show them, so I'm not counting them as demo features:
 
-- Extra cooling for fields that sit lower than the land around them, because cold air flows downhill and collects
-  there.
+- Extra cooling for fields lower than the land around them, where cold air collects.
 - The morning question, "Did frost fall on your field last night?", with Yes and No buttons. These answers are
   what the village correction learns from.
 - For the volunteer: editing a farmer's details later, and a counter of crop value protected this winter.
-- Amazon Polly for a natural Hindi voice, WhatsApp sending through AWS End User Messaging, and hosting the website
-  on Amplify. These are set up in the template and config for when the account works. In the video, the Listen
-  button uses the phone's own voice and WhatsApp opens as a link.
+- Amazon Polly for a natural Hindi voice, WhatsApp through AWS End User Messaging, and the website on Amplify. They
+  are set up in the template for when the account works. In the video, the phone's own voice speaks and WhatsApp
+  opens as a link.
 
 ## AI tools I used
 
 I used Claude Code (Anthropic) as a coding assistant through the whole hackathon. It helped write and test the
-backend and the app, the SAM template, the data tools, finding data sources, and these documents. Inside the
+backend, the app, the SAM template and the data tools, find data sources, and write these documents. Inside the
 product, Strands Agents (Bedrock on AWS, a local model on my laptop) handles unknown crops, and Amazon Polly would
 speak the advice once deployed.
 
@@ -107,7 +102,6 @@ speak the advice once deployed.
 - Translations other than English and Hindi are drafts. They need a native speaker to check them.
 - The freezing temperatures for crops other than wheat and barley come from papers, and I still want ICAR or a
   KVK to confirm them.
-- The backtest is small, as I said above.
 - Sending SMS automatically in India needs TRAI DLT registration, and WhatsApp needs a template approved by Meta.
 - I haven't built sign-in or voice answers yet.
 
