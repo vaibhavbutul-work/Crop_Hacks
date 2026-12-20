@@ -92,10 +92,8 @@ These are in the code, but the video doesn't show them, so I'm not counting them
 
 ## AI tools I used
 
-I used Claude Code (Anthropic) as a coding assistant through the whole hackathon. It helped write and test the
-backend, the app, the SAM template and the data tools, find data sources, and write these documents. Inside the
-product, Strands Agents (Bedrock on AWS, a local model on my laptop) handles unknown crops, and Amazon Polly would
-speak the advice once deployed.
+I used Claude Code (Anthropic) as a coding assistant while building this. Inside the app, a Strands agent handles
+crops that aren't in my table.
 
 ## What I'm not sure about yet
 
