@@ -103,6 +103,26 @@ crops that aren't in my table.
 - Sending SMS automatically in India needs TRAI DLT registration, and WhatsApp needs a template approved by Meta.
 - I haven't built sign-in or voice answers yet.
 
+## What I want to do next
+
+My goal is simple: that no farmer loses a crop to frost just because the warning came late, or came in a language
+they can't read.
+
+Here is what I'd do next, roughly in this order:
+
+- Put it on AWS with `sam deploy` as soon as my account is active, and switch on the Polly voice and WhatsApp
+  sending that are already in the template.
+- Try it for one winter with a real village volunteer, maybe 10 to 20 farmers near a KVK, and see where people
+  get stuck.
+- Get the translations checked by native speakers, and the crop freezing temperatures checked by ICAR or a KVK.
+- Make the backtest bigger. 18 nights is not enough to trust it fully, so I want more frost reports from more
+  states.
+- Let farmers answer by voice instead of tapping, using Amazon Transcribe, so even the morning question needs no
+  reading.
+- Do the TRAI DLT registration and get the WhatsApp template approved, so real messages can go out.
+
+Later, the same idea could work for heat waves in summer, which hurt the same farmers.
+
 ## Data and credits
 
 Weather, ensemble forecast, ERA5 history and elevation from Open-Meteo (CC BY 4.0). District crop data from DES
